@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.2.1</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.3.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -567,7 +567,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.2.1';
+    const APP_VERSION = '2.3.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -3605,6 +3605,38 @@
       sum.style.color = rebuild ? '#fde68a' : '#bbf7d0';
     }
     setInterval(showAutoConfig, 1000);
+
+    // ---- "Update <sport>" button: asks the user's Apps Script to start the Claude task that writes config_<sport>.json ----
+    const updateStarted = {};
+    const updateBtn = document.createElement('button');
+    const updateLabel = () => {
+      const busy = Date.now() - (updateStarted[state.mode] || 0) < 600000;
+      const text = busy ? 'Updating… a few min' : `Update ${state.mode === 'showdown' ? 'Showdown' : state.mode.toUpperCase()}`;
+      if (updateBtn.textContent !== text) updateBtn.textContent = text;
+      updateBtn.disabled = busy; updateBtn.style.opacity = busy ? 0.6 : 1;
+    };
+    async function requestConfigUpdate() {
+      const mode = state.mode, { url, pin } = loadCloudConfig();
+      if (!cur().players.length) return showToast('Load today\'s salaries first.', 'error');
+      if (!url || !pin || !cloudReady) return showToast('Cloud sync is not connected. Check Cloud sync settings, then refresh.', 'error');
+      updateStarted[mode] = Date.now(); updateLabel();
+      try {
+        await saveToCloud(true);
+        if (cloudDirty) throw new Error('Could not save to cloud first');
+        const res = await fetch(`${url}?action=update_config&sport=${mode}&pin=${encodeURIComponent(pin)}`, { redirect: 'follow' });
+        const data = JSON.parse(await res.text());
+        if (!data.started) throw new Error(data.error || 'Update button is not set up in your Apps Script yet');
+        showToast('Claude is updating the config. It applies here by itself in a few minutes.', 'success');
+      } catch (e) { updateStarted[mode] = 0; updateLabel(); logEvent('ERROR', 'Update config: ' + e.message); showToast('Update not started: ' + e.message, 'error'); }
+    }
+    updateBtn.id = 'btn-update-config'; updateBtn.type = 'button';
+    updateBtn.className = 'px-3.5 py-2 rounded-lg text-white text-xs font-bold cursor-pointer bg-sky-600 hover:bg-sky-500';
+    updateBtn.onclick = requestConfigUpdate;
+    setInterval(() => {
+      const actions = document.getElementById('btn-build-lineups')?.parentElement;
+      if (actions && !updateBtn.isConnected) actions.insertBefore(updateBtn, document.getElementById('auto-cfg-status'));
+      updateLabel();
+    }, 1000);
     async function checkAutoConfig() {
       if (autoCfgBusy || !/^https?:$/.test(location.protocol) || !cur().players.length) return;
       autoCfgBusy = true;
