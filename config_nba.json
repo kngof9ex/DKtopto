@@ -19,6 +19,22 @@
    "out": true
   },
   {
+   "name": "LeBron James",
+   "out": true
+  },
+  {
+   "name": "Immanuel Quickley",
+   "out": true
+  },
+  {
+   "name": "Michael Porter Jr.",
+   "out": true
+  },
+  {
+   "name": "Saddiq Bey",
+   "out": true
+  },
+  {
    "name": "Ronald Holland II",
    "maxExp": 26
   },
@@ -31,25 +47,12 @@
    "maxExp": 40
   },
   {
-   "name": "LeBron James",
-   "maxExp": 20,
-   "out": true
-  },
-  {
    "name": "Jaylen Brown",
    "maxExp": 35
   },
   {
-   "name": "Immanuel Quickley",
-   "maxExp": 20
-  },
-  {
    "name": "Jalen Duren",
    "maxExp": 15
-  },
-  {
-   "name": "Michael Porter Jr.",
-   "maxExp": 10
   },
   {
    "name": "Jaxson Hayes",
@@ -62,9 +65,13 @@
   {
    "name": "Adem Bona",
    "maxExp": 40
+  },
+  {
+   "name": "Paul Reed",
+   "maxExp": 20
   }
  ],
  "slate": "2026-12-30",
- "id": "nba-1798666056",
- "updated": "2026-12-30T16:27:36-05:00"
+ "id": "nba-1798672759",
+ "updated": "2026-12-30T18:19:19-05:00"
 }
