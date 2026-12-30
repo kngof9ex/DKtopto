@@ -24,10 +24,27 @@
   },
   {
    "name": "LeBron James",
+   "maxExp": 20,
+   "out": true
+  },
+  {
+   "name": "Jaylen Brown",
    "maxExp": 20
+  },
+  {
+   "name": "Immanuel Quickley",
+   "maxExp": 20
+  },
+  {
+   "name": "Jalen Duren",
+   "maxExp": 15
+  },
+  {
+   "name": "Michael Porter Jr.",
+   "maxExp": 10
   }
  ],
  "slate": "2026-12-30",
- "id": "nba-2026-12-30-0945b",
- "updated": "2026-12-30T09:45:00-05:00"
+ "id": "nba-1798652991",
+ "updated": "2026-12-30T12:49:51-05:00"
 }
