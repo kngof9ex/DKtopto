@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.5.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.6.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -120,6 +120,7 @@
         <div>
           <button onclick="masterSyncAndTune()" id="btn-master-sync" type="button" class="w-full py-1.5 rounded-lg bg-slate-950 text-xs font-bold text-amber-400 border border-slate-800 cursor-pointer">⚡ Refresh Data</button>
           <div id="sync-status" class="text-[10px] text-slate-500 mt-1">Runs by itself when you upload projections.</div>
+          <div id="proj-times" class="text-[10px] text-slate-400 mt-1"></div>
         </div>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -568,7 +569,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.5.0';
+    const APP_VERSION = '2.6.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -944,6 +945,7 @@
     }
 
     function clearCurrentMode() {
+      clearedModes.add(state.mode);
       state.modes[state.mode] = makeModeState();
       if (state.mode === 'nfl') resetNflPosCapsToDefault();
       populatePosFilter(); renderPool(); renderLabSources(); renderLineups(); renderAudit(); renderResultsTab();
@@ -1041,7 +1043,7 @@
             const existingIdx = cur().sources.findIndex(s => s.sourceType === 'dff' || /dff|dailyfantasyfuel/i.test(String(s.name || '').trim()));
             if (existingIdx !== -1) cur().sources.splice(existingIdx, 1);
           }
-          cur().sources.push({ name: file.name, weight: 100, enabled: true, sourceType: isDffCsv ? 'dff' : (isPlayersCsv ? 'players' : 'other'), data: map });
+          cur().sources.push({ updated: file.lastModified || Date.now(), name: file.name, weight: 100, enabled: true, sourceType: isDffCsv ? 'dff' : (isPlayersCsv ? 'players' : 'other'), data: map });
           cur().lastProjFile = file.name;
           const lbl = document.getElementById('lbl-proj-file');
           if (lbl) lbl.textContent = file.name;
@@ -2401,6 +2403,7 @@
 
     const sigs = {};
     let cloudReady = false, cloudDirty = false;
+    const clearedModes = new Set();   // sports you cleared yourself this session
     const sigOf = m => JSON.stringify({ ...state.modes[m], savedAt: 0 });
     function saveLocal() {
       if (cur().players.length) cur().settings = captureCurrentModeSettings();
@@ -2419,12 +2422,28 @@
       if (!url || !pin) { if (statusEl) statusEl.textContent = 'Saved local'; return; }
       try {
         if (statusEl) statusEl.textContent = 'Saving...';
+        if (!cloudReady || ALL_MODES.every(m => !state.modes[m].players.length)) await keepCloudData(url, pin);
         cloudDirty = false;
         const res = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, action: 'save_state', state: { mode: state.mode, modes: state.modes, history: state.history } }) });
         if (!res.ok || !JSON.parse(await res.text()).ok) throw new Error('rejected');
         if (statusEl) statusEl.textContent = 'Saved ✓ ' + new Date().toLocaleTimeString();
         if (!silent) showToast('Saved state to Google Drive!', 'success');
       } catch (e) { cloudDirty = true; logEvent('ERROR', 'Cloud save: ' + e.message); if (statusEl) statusEl.textContent = 'Local only'; }
+    }
+
+    // Before a new or empty browser saves, pull in anything the cloud copy has that this one lacks, so it is never wiped.
+    async function keepCloudData(url, pin) {
+      const resp = await fetch(`${url}?pin=${encodeURIComponent(pin)}`, { redirect: 'follow' });
+      const data = JSON.parse(await resp.text(), (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v);
+      if (!data.ok) throw new Error(data.error || 'Could not read the cloud copy');
+      let took = false;
+      ALL_MODES.forEach(m => {
+        const c = data.state?.modes?.[m];
+        if (c?.players?.length && !state.modes[m].players.length && !clearedModes.has(m)) { state.modes[m] = Object.assign(makeModeState(), c); backfillRawCsvProj(state.modes[m]); sigs[m] = sigOf(m); took = true; }
+      });
+      if (data.state?.history?.length && !state.history.length) state.history = data.state.history;
+      cloudReady = true;
+      if (took) { showRestored(); saveLocal(); showToast('Kept your saved data from Google Drive.', 'success'); }
     }
 
     function showRestored() {
@@ -2724,6 +2743,12 @@
       setInterval(refreshUi, 1000);
     }
 
+    function projTime(t) {
+      if (!t) return 'time not recorded';
+      const d = new Date(t), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return d.toDateString() === new Date().toDateString() ? 'updated ' + time : `updated ${d.getMonth() + 1}/${d.getDate()} ${time}`;
+    }
+
     function refreshUi() {
       const $ = id => document.getElementById(id), m = cur();
       const set = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
@@ -2731,6 +2756,7 @@
       set($('lbl-entries-file'), m.entries?.length ? `✓ ${m.lastEntriesFile || 'loaded'}` : 'not loaded, optional');
       const sources = (m.sources || []).map(x => x.name);
       set($('lbl-proj-file'), sources.length ? '✓ ' + sources.join(', ') : 'not loaded');
+      set($('proj-times'), (m.sources || []).filter(x => x.sourceType !== 'props').map(x => `${{ players: 'DFS Army', dff: 'Daily Fantasy Fuel' }[x.sourceType] || x.name}: ${projTime(x.updated)}`).join(' · '));
       const warn = [];
       if (m.players.length) {
         const cpt = state.mode === 'showdown' ? m.players.filter(p => p.cptLocked) : [];
