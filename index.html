@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.1.97</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.1.98</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -567,7 +567,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.1.97';
+    const APP_VERSION = '2.1.98';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -3567,6 +3567,46 @@
       init();
       return { show };
     })();
+
+
+    // ---- Auto config: apply config_<sport>.json published next to the app, only for the slate it was written for ----
+    let autoCfgBusy = false;
+    async function checkAutoConfig() {
+      if (autoCfgBusy || !/^https?:$/.test(location.protocol) || !cur().players.length) return;
+      autoCfgBusy = true;
+      try {
+        const mode = state.mode;
+        const res = await fetch(`config_${mode}.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const text = await res.text(), c = JSON.parse(text);
+        if (state.mode !== mode || c.type !== 'dk-config' || c.sport !== mode || !c.id) return;
+        const t = new Date(), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+        const slate = cur().players.some(p => { const m = String(p.gameInfo || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m && `${m[3]}-${m[1]}-${m[2]}` === c.slate; });
+        if (c.slate !== today || !slate || cur().players.some(p => p.autoCfg === c.id)) return;
+
+        // undo what the previous auto config did, so a player it dropped can come back
+        cur().players.forEach(p => {
+          const was = p.autoPrev;
+          if (!was) return;
+          if (was.turnedOut && p.manualOut) toggleOut(p.uid);
+          p.maxExp = was.maxExp; p.minExp = was.minExp; p.autoPrev = null;
+        });
+        const byName = new Map(cur().players.map(p => [normName(p.name), p]));
+        (c.players || []).forEach(x => {
+          const p = byName.get(normName(String(x.name || '')));
+          if (p) p.autoPrev = { maxExp: p.maxExp, minExp: p.minExp, turnedOut: x.out === true && !isPlayerOut(p) };
+        });
+        cur().players[0].autoCfg = c.id;
+        // "out": false brings a player back, including one a hand-loaded config took out
+        (c.players || []).forEach(x => { const p = byName.get(normName(String(x.name || ''))); if (p && x.out === false && p.manualOut) toggleOut(p.uid); });
+        loadConfig(text);
+        scheduleAutoSave();
+      } catch (e) {
+        logEvent('ERROR', 'Auto config: ' + e.message);
+      } finally { autoCfgBusy = false; }
+    }
+    setInterval(checkAutoConfig, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAutoConfig(); });
 
     resetNflPosCapsToDefault();
     loadCloudConfig();
