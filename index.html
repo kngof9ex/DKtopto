@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.1.98</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.1.99</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -567,7 +567,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.1.98';
+    const APP_VERSION = '2.1.99';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -3571,6 +3571,28 @@
 
     // ---- Auto config: apply config_<sport>.json published next to the app, only for the slate it was written for ----
     let autoCfgBusy = false;
+    const lineupSig = () => JSON.stringify((cur().lineups || []).map(l => l.players.map(p => p.name)));
+    function showAutoConfig() {
+      const bar = document.getElementById('tab-bar'), info = cur().autoInfo;
+      let el = document.getElementById('auto-cfg-status');
+      if (!bar) return;
+      if (!el) {
+        el = document.createElement('div'); el.id = 'auto-cfg-status';
+        el.style.cssText = 'width:100%;flex-basis:100%;grid-column:1/-1;margin-top:4px;padding:6px 10px;border-radius:8px;border:1px solid;font-size:12px;line-height:1.4';
+        bar.appendChild(el);
+      }
+      const on = info && cur().players.some(p => p.autoCfg === info.id);
+      el.style.display = on ? '' : 'none';
+      if (!on) return;
+      const rebuild = !cur().lineups?.length || lineupSig() === info.built;
+      const when = info.updated ? new Date(info.updated).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+      const text = `Config updated ${when} · ${rebuild ? 'Click Build Lineups to use it' : 'Lineups rebuilt since'} · ${info.text}`;
+      if (el.textContent !== text) el.textContent = text;
+      el.style.background = rebuild ? '#451a03' : '#052e16';
+      el.style.borderColor = rebuild ? '#f59e0b' : '#166534';
+      el.style.color = rebuild ? '#fde68a' : '#bbf7d0';
+    }
+    setInterval(showAutoConfig, 1000);
     async function checkAutoConfig() {
       if (autoCfgBusy || !/^https?:$/.test(location.protocol) || !cur().players.length) return;
       autoCfgBusy = true;
@@ -3600,6 +3622,11 @@
         // "out": false brings a player back, including one a hand-loaded config took out
         (c.players || []).forEach(x => { const p = byName.get(normName(String(x.name || ''))); if (p && x.out === false && p.manualOut) toggleOut(p.uid); });
         loadConfig(text);
+        cur().autoInfo = {
+          id: c.id, updated: c.updated, built: lineupSig(),
+          text: (c.players || []).map(x => [x.name, x.out === true ? 'out' : x.out === false ? 'back in' : '', x.maxExp != null ? `max ${x.maxExp}%` : '', x.minExp ? `min ${x.minExp}%` : ''].filter(Boolean).join(' ')).join(' · ')
+        };
+        showAutoConfig();
         scheduleAutoSave();
       } catch (e) {
         logEvent('ERROR', 'Auto config: ' + e.message);
