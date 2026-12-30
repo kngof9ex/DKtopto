@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.6.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.7.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -569,7 +569,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.6.0';
+    const APP_VERSION = '2.7.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -2251,6 +2251,33 @@
       showToast(`Late Swap complete: ${swappedCount} swapped, ${keptCount} kept original, ${relaxed} with exposure, uniques or War Room rules relaxed${diag}.`, swappedCount ? 'success' : 'info');
     }
 
+    // Puts the latest-starting players in the flexible slots so more late swaps stay possible.
+    // Same players, different slots. Players whose game has started never move.
+    function orderForLateSwap(lu) {
+      const flex = { nba: ['UTIL', 'F', 'G'], nfl: ['FLEX'] }[state.mode];
+      const slots = DK_SLOTS[state.mode], now = lu?.players;
+      if (!flex || !now || now.length !== slots.length || now.some(p => !p)) return false;
+      const pinned = now.map((p, i) => !!(lu.lockedSlots?.[i] || p.gameLocked || isGameLocked(p)));
+      const free = now.filter((p, i) => !pinned[i]);
+      const start = p => parseGameStartMs(p.gameInfo) || 0;
+      const flexAt = flex.map(f => slots.indexOf(f));
+      const score = a => [...flexAt.map(i => start(a[i])), a.filter((p, i) => p === now[i]).length];
+      const beats = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+      let best = now, bestScore = score(now);
+      const next = now.map((p, i) => pinned[i] ? p : null), used = new Set();
+      (function fill(si) {
+        if (si === slots.length) { const sc = score(next); if (beats(sc, bestScore)) { best = next.slice(); bestScore = sc; } return; }
+        if (pinned[si]) return fill(si + 1);
+        for (const p of free) {
+          if (used.has(p) || !canFillSlot(p, slots[si])) continue;
+          used.add(p); next[si] = p; fill(si + 1); used.delete(p); next[si] = null;
+        }
+      })(0);
+      if (best === now) return false;
+      lu.players = best;
+      return true;
+    }
+
     function exportEntriesCsv() {
       const lineups = cur().lineups || [];
       if (!lineups.length) { showToast('Build lineups first before exporting.', 'error'); return; }
@@ -2279,6 +2306,8 @@
         return spent <= salaryCap;
       };
       const lines = [], written = [];
+      const reordered = new Set();
+      const arrange = lu => { if (orderForLateSwap(lu)) reordered.add(lu); };
       if (exportRows.length) {
         lines.push(['Entry ID', 'Contest Name', 'Contest ID', 'Entry Fee', ...slots].join(','));
         const byEntryId = cur().lineupsByEntryId || {};
@@ -2286,6 +2315,7 @@
           const eid = cleanId(e['Entry ID'] || e['EntryID']);
           if (!eid) return;
           const lu = byEntryId[eid] || lineups[i % lineups.length];
+          arrange(lu);
           if (!validateLineup(lu)) invalidCount++;
           written.push(lu);
           const slotIds = lu.players.map((p, si) => {
@@ -2300,11 +2330,13 @@
       } else {
         lines.push(slots.join(','));
         lineups.forEach(lu => {
+          arrange(lu);
           if (!validateLineup(lu)) invalidCount++;
           written.push(lu);
           lines.push(lu.players.map((p, si) => cleanId((isShowdown && si === 0) ? (p?.cptId || p?.id) : p?.id)).join(','));
         });
       }
+      if (reordered.size) { renderLineups(); scheduleAutoSave(); }
       if (invalidCount > 0) {
         showToast(`Export blocked: ${invalidCount} lineup(s) failed roster/cap/slot validation.`, 'error');
         return;
@@ -2315,7 +2347,7 @@
       a.href = url; a.download = `DKEntries_filled_${state.mode}.csv`; a.click();
       URL.revokeObjectURL(url);
       const note = saveExportRecord(written);
-      showToast(`Exported ${lines.length - 1} validated lineup(s) to CSV. ${note}`, 'success');
+      showToast(`Exported ${lines.length - 1} validated lineup(s) to CSV.${reordered.size ? ` Moved later starters into flex spots in ${reordered.size}.` : ''} ${note}`, 'success');
     }
 
     const slateKey = players => [...new Set(players.map(p => String(p.gameInfo || '').split(' ').slice(0, 2).join(' ')))].sort().join(';');
