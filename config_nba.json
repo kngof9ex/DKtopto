@@ -8,7 +8,11 @@
   },
   {
    "name": "Will Riley",
-   "maxExp": 20
+   "out": true
+  },
+  {
+   "name": "Kyshawn George",
+   "out": true
   },
   {
    "name": "Ronald Holland II",
@@ -45,6 +49,6 @@
   }
  ],
  "slate": "2026-12-30",
- "id": "nba-1798652991",
- "updated": "2026-12-30T12:49:51-05:00"
+ "id": "nba-1798653998",
+ "updated": "2026-12-30T13:06:38-05:00"
 }
