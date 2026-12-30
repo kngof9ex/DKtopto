@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.3.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.4.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -63,10 +63,6 @@
 
       <div class="flex items-center gap-2">
         <button onclick="checkLateNews()" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">Check Late News</button>
-        <button onclick="masterSyncAndTune()" id="btn-master-sync" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs shadow-lg shadow-orange-500/20 flex items-center gap-1.5 transition cursor-pointer">
-          <span>⚡</span>
-          <span>Master Sync &amp; Tune</span>
-        </button>
       </div>
     </div>
   </header>
@@ -121,7 +117,12 @@
           <input id="upload-proj-sidebar" type="file" accept=".csv" multiple="" class="mt-1 block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-500 bg-slate-950 border border-slate-800 rounded-lg p-1">
         </label>
 
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 -mt-1.5">
+        <div>
+          <button onclick="masterSyncAndTune()" id="btn-master-sync" type="button" class="w-full py-1.5 rounded-lg bg-slate-950 text-xs font-bold text-amber-400 border border-slate-800 cursor-pointer">⚡ Refresh Data</button>
+          <div id="sync-status" class="text-[10px] text-slate-500 mt-1">Runs by itself when you upload projections.</div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <a id="dff-csv-link" href="https://www.dailyfantasyfuel.com/nba/projections/draftkings/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[10px] font-medium text-amber-400 hover:text-amber-300 underline">↗ DFF CSV Page</a>
           <a href="https://www.dfsarmy.com/nba-dfs/domination-station" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400 hover:text-emerald-300 underline">↗ DFS Army</a>
         </div>
@@ -567,7 +568,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.3.0';
+    const APP_VERSION = '2.4.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -1007,8 +1008,11 @@
     function handleLabCsvUpload(e) {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
+      let pending = files.length;
       files.forEach(file => {
         const reader = new FileReader();
+        // run the sync once, after every selected file has been read
+        reader.onloadend = () => { if (--pending === 0 && cur().players.length) masterSyncAndTune(true); };
         reader.onload = (ev) => {
           const rows = parseCsv(ev.target.result);
           const map = {};
@@ -3234,18 +3238,25 @@
       } catch (e) { syncStatus('status-odds', 'Props sync failed: ' + e.message); }
     }
 
-    async function masterSyncAndTune() {
-      const btn = document.getElementById('btn-master-sync'); btn.disabled = true;
+    let syncAgain = false;
+    async function masterSyncAndTune(auto = false) {
+      const btn = document.getElementById('btn-master-sync'), status = document.getElementById('sync-status');
+      if (btn.disabled) { syncAgain = true; return; }
+      btn.disabled = true; status.textContent = 'Syncing…';
       try {
         const failed = [];
-        const props = () => document.getElementById('opt-sync-props')?.checked && syncOddsProps();
+        const props = () => !auto && document.getElementById('opt-sync-props')?.checked && syncOddsProps();
         for (const [name, step] of [['Vegas', syncVegasLines], ['Injuries', syncSleeperInjuries], ['Weather', syncWeather], ['Back-to-back', flagBackToBack], ['Props', props], ['Blend', applyLabModelToPool], ['Injury bump', applyInjuryBump], ['Sims', () => runMonteCarloSims(500, true)]]) {
           try { await step(); } catch (e) { failed.push(name); logEvent('ERROR', `${name}: ${e.message}`); }
         }
         ['vegas', 'sleeper', 'odds'].forEach(k => { if (/failed/.test(document.getElementById('status-' + k)?.textContent)) failed.push(k === 'sleeper' ? 'injuries' : k); });
         scheduleAutoSave();
+        status.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${failed.length ? ` · skipped: ${failed.join(', ')}` : ''}`;
         showToast(failed.length ? `Sync finished. Skipped: ${failed.join(', ')}.` : 'Sync finished, injury bump applied where eligible.', failed.length ? 'error' : 'success');
-      } finally { btn.disabled = false; }
+      } finally {
+        btn.disabled = false;
+        if (syncAgain) { syncAgain = false; masterSyncAndTune(true); }
+      }
     }
 
 
