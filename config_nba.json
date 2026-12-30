@@ -15,6 +15,10 @@
    "out": true
   },
   {
+   "name": "Devin Carter",
+   "out": true
+  },
+  {
    "name": "Ronald Holland II",
    "maxExp": 26
   },
@@ -33,7 +37,7 @@
   },
   {
    "name": "Jaylen Brown",
-   "maxExp": 20
+   "maxExp": 35
   },
   {
    "name": "Immanuel Quickley",
@@ -46,9 +50,21 @@
   {
    "name": "Michael Porter Jr.",
    "maxExp": 10
+  },
+  {
+   "name": "Jaxson Hayes",
+   "maxExp": 10
+  },
+  {
+   "name": "Oso Ighodaro",
+   "maxExp": 30
+  },
+  {
+   "name": "Adem Bona",
+   "maxExp": 40
   }
  ],
  "slate": "2026-12-30",
- "id": "nba-1798653998",
- "updated": "2026-12-30T13:06:38-05:00"
+ "id": "nba-1798666056",
+ "updated": "2026-12-30T16:27:36-05:00"
 }
