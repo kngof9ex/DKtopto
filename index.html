@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.2.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.2.1</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -567,7 +567,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.2.0';
+    const APP_VERSION = '2.2.1';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -2659,6 +2659,7 @@
       baseSettings = captureCurrentModeSettings();
       uiMode = state.mode;
       const $ = id => document.getElementById(id);
+      const backupBtns = [];
       const bar = $('tab-bar'), build = $('btn-build-lineups'), swap = $('btn-late-swap');
       const exp = bar?.querySelector('button[onclick="exportEntriesCsv()"]');
       if (bar && build && swap && exp) {
@@ -2678,8 +2679,12 @@
         cfgIn.type = 'file'; cfgIn.id = 'upload-config'; cfgIn.accept = '.json,application/json'; cfgIn.style.display = 'none';
         cfgIn.onchange = async () => { const f = cfgIn.files[0]; cfgIn.value = ''; if (f) loadConfig(await f.text()); };
         cfgBtn.appendChild(cfgIn);
-        actions.append(build, swap, review, cfgBtn, exp);
+        actions.append(build, swap, exp);
+        // manual fallbacks, folded away in the sidebar now that configs apply themselves
+        review.className += ' block w-full text-center';
+        cfgBtn.className += ' block w-full text-center';
         bar.appendChild(actions);
+        backupBtns.push(review, cfgBtn);
         const place = () => { const h = document.querySelector('header'); bar.style.top = (window.innerWidth >= 1024 && h ? h.offsetHeight + 4 : 0) + 'px'; bar.style.position = window.innerWidth >= 1024 ? 'sticky' : 'static'; bar.style.zIndex = 20; };
         place(); window.addEventListener('resize', place);
       }
@@ -2699,6 +2704,8 @@
       };
       const cloud = $('cloud-sync-url')?.parentElement;
       if (cloud) fold('Cloud sync settings', [$('cloud-sync-url'), $('cloud-sync-pin').parentElement]);
+      const side = $('cloud-sync-status')?.closest('section') || $('cloud-sync-status')?.closest('.pt-3')?.parentElement;
+      if (side && backupBtns.length) fold('Backup tools', backupBtns, side);
       const section = $('opt-num-lineups')?.closest('section');
       if (section) {
         const keep = ['opt-preset', 'opt-num-lineups', 'opt-uniques', 'opt-max-exp', 'opt-sim-build'];
@@ -3573,7 +3580,7 @@
     let autoCfgBusy = false;
     const lineupSig = () => JSON.stringify((cur().lineups || []).map(l => l.players.map(p => p.name)));
     function showAutoConfig() {
-      const actions = document.getElementById('upload-config')?.parentElement?.parentElement, info = cur().autoInfo;
+      const actions = document.getElementById('btn-build-lineups')?.parentElement, info = cur().autoInfo;
       let el = document.getElementById('auto-cfg-status');
       if (!actions) return;
       if (!el) {
