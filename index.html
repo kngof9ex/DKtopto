@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.4.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.5.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -568,7 +568,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.4.0';
+    const APP_VERSION = '2.5.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -3589,6 +3589,13 @@
 
     // ---- Auto config: apply config_<sport>.json published next to the app, only for the slate it was written for ----
     let autoCfgBusy = false;
+    let pulse = null;
+    const pendingUpdates = () => { try { return JSON.parse(localStorage.getItem('dk_opt_update') || '{}'); } catch (e) { return {}; } };
+    function setPending(mode, value) {
+      const all = pendingUpdates();
+      if (value) all[mode] = value; else delete all[mode];
+      try { localStorage.setItem('dk_opt_update', JSON.stringify(all)); } catch (e) { logEvent('ERROR', 'Update status: ' + e.message); }
+    }
     const lineupSig = () => JSON.stringify((cur().lineups || []).map(l => l.players.map(p => p.name)));
     function showAutoConfig() {
       const actions = document.getElementById('btn-build-lineups')?.parentElement, info = cur().autoInfo;
@@ -3603,7 +3610,26 @@
         document.addEventListener('click', e => { if (!el.contains(e.target)) el.open = false; });
       }
       const on = info && cur().players.some(p => p.autoCfg === info.id);
-      el.style.display = on ? '' : 'none';
+      let run = pendingUpdates()[state.mode];
+      if (run && on && info.id !== run.prev && Date.parse(info.updated) > run.at - 60000) {
+        setPending(state.mode); run = null;
+        showToast('New config applied. Click Build Lineups.', 'success');
+      } else if (run && Date.now() - run.at > 600000) {
+        setPending(state.mode); run = null;
+        showToast('No new config arrived in 10 minutes. Check the task history at claude.ai/code/routines.', 'error');
+      }
+      el.style.display = on || run ? '' : 'none';
+      if (run) {
+        const [sum, panel] = el.children, mins = Math.floor((Date.now() - run.at) / 60000);
+        const label = `⟳ Config updating… ${mins ? mins + 'm' : ''}`;
+        const text = `Claude is checking the latest news. This usually takes a few minutes, and the new config applies by itself.${on ? '\n\nCurrent config:\n' + info.text.split(' · ').join('\n') : ''}`;
+        if (sum.textContent !== label) sum.textContent = label;
+        if (panel.textContent !== text) panel.textContent = text;
+        sum.style.background = '#082f49'; sum.style.borderColor = '#0284c7'; sum.style.color = '#bae6fd';
+        pulse ||= sum.animate([{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }], { duration: 1400, iterations: Infinity });
+        return;
+      }
+      pulse?.cancel(); pulse = null;
       if (!on) return;
       const rebuild = !cur().lineups?.length || lineupSig() === info.built, at = info.updated ? new Date(info.updated) : null;
       const [sum, panel] = el.children;
@@ -3618,11 +3644,10 @@
     setInterval(showAutoConfig, 1000);
 
     // ---- "Update <sport>" button: asks the user's Apps Script to start the Claude task that writes config_<sport>.json ----
-    const updateStarted = {};
     const updateBtn = document.createElement('button');
     const updateLabel = () => {
-      const busy = Date.now() - (updateStarted[state.mode] || 0) < 600000;
-      const text = busy ? 'Updating… a few min' : `Update ${state.mode === 'showdown' ? 'Showdown' : state.mode.toUpperCase()}`;
+      const busy = !!pendingUpdates()[state.mode];
+      const text = `Update ${state.mode === 'showdown' ? 'Showdown' : state.mode.toUpperCase()}`;
       if (updateBtn.textContent !== text) updateBtn.textContent = text;
       updateBtn.disabled = busy; updateBtn.style.opacity = busy ? 0.6 : 1;
     };
@@ -3630,7 +3655,7 @@
       const mode = state.mode, { url, pin } = loadCloudConfig();
       if (!cur().players.length) return showToast('Load today\'s salaries first.', 'error');
       if (!url || !pin || !cloudReady) return showToast('Cloud sync is not connected. Check Cloud sync settings, then refresh.', 'error');
-      updateStarted[mode] = Date.now(); updateLabel();
+      setPending(mode, { at: Date.now(), prev: cur().autoInfo?.id || null }); updateLabel(); showAutoConfig();
       try {
         await saveToCloud(true);
         if (cloudDirty) throw new Error('Could not save to cloud first');
@@ -3638,7 +3663,7 @@
         const data = JSON.parse(await res.text());
         if (!data.started) throw new Error(data.error || 'Update button is not set up in your Apps Script yet');
         showToast('Claude is updating the config. It applies here by itself in a few minutes.', 'success');
-      } catch (e) { updateStarted[mode] = 0; updateLabel(); logEvent('ERROR', 'Update config: ' + e.message); showToast('Update not started: ' + e.message, 'error'); }
+      } catch (e) { setPending(mode); updateLabel(); showAutoConfig(); logEvent('ERROR', 'Update config: ' + e.message); showToast('Update not started: ' + e.message, 'error'); }
     }
     updateBtn.id = 'btn-update-config'; updateBtn.type = 'button';
     updateBtn.className = 'px-3.5 py-2 rounded-lg text-white text-xs font-bold cursor-pointer bg-sky-600 hover:bg-sky-500';
