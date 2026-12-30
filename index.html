@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.1.97</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.1.98</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -136,6 +136,18 @@
         </div>
 
         <textarea id="log-box" readonly class="hidden w-full h-24 bg-slate-950 border border-slate-800 rounded p-1 text-[10px]"></textarea>
+        <div class="space-y-1.5">
+          <button id="btn-drive-load" type="button" class="w-full px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">Load from Drive</button>
+          <div id="drive-status" class="text-[10px] text-slate-500"></div>
+          <details id="drive-settings">
+            <summary class="text-[11px] font-semibold text-sky-300 cursor-pointer">Drive settings</summary>
+            <div class="space-y-1.5 pt-2">
+              <input id="drive-url" type="text" placeholder="Drive loader script URL" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[11px] text-white">
+              <input id="drive-pin" type="password" placeholder="Drive loader PIN" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[11px] text-white">
+            </div>
+          </details>
+        </div>
+
         <!-- Google Drive Cloud Sync -->
         <div class="pt-3 mt-2 border-t border-slate-800/80 space-y-2">
           <div class="flex items-center justify-between">
@@ -567,7 +579,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.1.97';
+    const APP_VERSION = '2.1.98';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -3567,6 +3579,84 @@
       init();
       return { show };
     })();
+
+
+    // ---- Load from Drive: newest CSVs from "DFS Uploads/<sport>" through a small Apps Script ----
+    const DRIVE_FOLDER = { nba: 'NBA', nfl: 'NFL', showdown: 'Showdown', mlb: 'MLB', pga: 'PGA' };
+
+    function driveKind(f) {
+      const head = f.text.replace(/^\ufeff/, '').split('\n')[0].toLowerCase();
+      if (/entry ?id/.test(head)) return 'entries';
+      if (head.includes('name + id') && head.includes('salary')) return 'salaries';
+      if (/(^|,)"?(name|player|player name|first_name|firstname)"?(,|\r|$)/.test(head)) return 'proj';
+      return '';
+    }
+
+    function feedInput(inputId, file) {
+      const input = document.getElementById(inputId), box = new DataTransfer();
+      box.items.add(file);
+      input.files = box.files;
+      input.dispatchEvent(new Event('change'));
+      // wait until the app's own reader has had the file
+      return new Promise(done => { const r = new FileReader(); r.onloadend = () => setTimeout(done, 250); r.readAsText(file); });
+    }
+
+    async function loadFromDrive() {
+      const url = document.getElementById('drive-url').value.trim(), pin = document.getElementById('drive-pin').value;
+      const status = document.getElementById('drive-status'), btn = document.getElementById('btn-drive-load');
+      if (!url || !pin) { document.getElementById('drive-settings').open = true; return showToast('Add your Drive script URL and PIN first.', 'info'); }
+      localStorage.setItem('dk_drive_url', url); localStorage.setItem('dk_drive_pin', pin);
+      const sport = DRIVE_FOLDER[state.mode], mode = state.mode;
+      btn.disabled = true; status.textContent = 'Checking Drive…';
+      try {
+        const res = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, sport }) });
+        if (!res.ok) throw new Error('the script did not answer. Check the URL and that access is set to Anyone');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'the script rejected the request');
+        if (state.mode !== mode) throw new Error('the sport changed while loading. Try again');
+
+        // newest file of each kind; one per projection source
+        const picks = new Map();
+        [...data.files].sort((a, b) => b.modified - a.modified).forEach(f => {
+          const kind = driveKind(f);
+          if (!kind) return;
+          const source = /^players/i.test(f.name) ? 'players' : /dff|dailyfantasyfuel|first_?name/i.test(f.name + f.text.split('\n')[0]) ? 'dff' : f.name.replace(/\s*\(\d+\)(?=\.csv$)/i, '').toLowerCase();
+          const key = kind === 'proj' ? `proj:${source}` : kind;
+          if (!picks.has(key)) picks.set(key, { ...f, kind });
+        });
+        if (!picks.size) throw new Error(`no new CSV files in DFS Uploads/${sport}`);
+
+        const loaded = [];
+        const order = { salaries: 0, proj: 1, entries: 2 };
+        for (const f of [...picks.values()].sort((a, b) => order[a.kind] - order[b.kind])) {
+          const file = new File([f.text], f.name, { type: 'text/csv' });
+          if (f.kind === 'salaries') {
+            // reloading the same salaries would wipe locks and exposure settings
+            const sig = `${f.text.length}:${f.text.slice(0, 2000)}`;
+            if (cur().players.length && cur().driveDkSig === sig) continue;
+            await feedInput('upload-dk', file);
+            cur().driveDkSig = sig;
+          } else {
+            if (!cur().players.length) throw new Error(`add the DKSalaries file to DFS Uploads/${sport}`);
+            if (f.kind === 'proj') cur().sources = cur().sources.filter(s => s.name !== f.name);
+            await feedInput(f.kind === 'proj' ? 'upload-proj-sidebar' : 'upload-entries', file);
+          }
+          loaded.push(f.name);
+        }
+        scheduleAutoSave();
+        status.textContent = loaded.length ? `Loaded ${loaded.join(', ')}` : 'Nothing new to load.';
+        showToast(loaded.length ? `Loaded ${loaded.length} file(s) from Drive.` : 'Your salaries are already loaded.', 'success');
+      } catch (e) {
+        logEvent('ERROR', 'Drive load: ' + e.message);
+        status.textContent = e.message;
+        showToast(`Load from Drive failed: ${e.message}`, 'error');
+      } finally { btn.disabled = false; }
+    }
+
+    document.getElementById('drive-url').value = localStorage.getItem('dk_drive_url') || '';
+    document.getElementById('drive-pin').value = localStorage.getItem('dk_drive_pin') || '';
+    ['drive-url', 'drive-pin'].forEach(id => document.getElementById(id).addEventListener('change', e => localStorage.setItem(id === 'drive-url' ? 'dk_drive_url' : 'dk_drive_pin', e.target.value.trim())));
+    document.getElementById('btn-drive-load').addEventListener('click', loadFromDrive);
 
     resetNflPosCapsToDefault();
     loadCloudConfig();
