@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.1.99</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.2.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -567,7 +567,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.1.99';
+    const APP_VERSION = '2.2.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -3573,24 +3573,29 @@
     let autoCfgBusy = false;
     const lineupSig = () => JSON.stringify((cur().lineups || []).map(l => l.players.map(p => p.name)));
     function showAutoConfig() {
-      const bar = document.getElementById('tab-bar'), info = cur().autoInfo;
+      const actions = document.getElementById('upload-config')?.parentElement?.parentElement, info = cur().autoInfo;
       let el = document.getElementById('auto-cfg-status');
-      if (!bar) return;
+      if (!actions) return;
       if (!el) {
-        el = document.createElement('div'); el.id = 'auto-cfg-status';
-        el.style.cssText = 'width:100%;flex-basis:100%;grid-column:1/-1;margin-top:4px;padding:6px 10px;border-radius:8px;border:1px solid;font-size:12px;line-height:1.4';
-        bar.appendChild(el);
+        el = document.createElement('details'); el.id = 'auto-cfg-status'; el.style.position = 'relative';
+        const sum = document.createElement('summary'), panel = document.createElement('div');
+        sum.style.cssText = 'list-style:none;cursor:pointer;white-space:nowrap;padding:8px 12px;border-radius:8px;border:1px solid;font-size:12px;font-weight:600';
+        panel.style.cssText = 'position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:max-content;max-width:min(320px,85vw);white-space:pre-line;text-align:left;padding:10px 12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:12px;line-height:1.7;box-shadow:0 10px 25px rgba(0,0,0,.5)';
+        el.append(sum, panel); actions.appendChild(el);
+        document.addEventListener('click', e => { if (!el.contains(e.target)) el.open = false; });
       }
       const on = info && cur().players.some(p => p.autoCfg === info.id);
       el.style.display = on ? '' : 'none';
       if (!on) return;
-      const rebuild = !cur().lineups?.length || lineupSig() === info.built;
-      const when = info.updated ? new Date(info.updated).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-      const text = `Config updated ${when} · ${rebuild ? 'Click Build Lineups to use it' : 'Lineups rebuilt since'} · ${info.text}`;
-      if (el.textContent !== text) el.textContent = text;
-      el.style.background = rebuild ? '#451a03' : '#052e16';
-      el.style.borderColor = rebuild ? '#f59e0b' : '#166534';
-      el.style.color = rebuild ? '#fde68a' : '#bbf7d0';
+      const rebuild = !cur().lineups?.length || lineupSig() === info.built, at = info.updated ? new Date(info.updated) : null;
+      const [sum, panel] = el.children;
+      const label = `Config ${at ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''} · ${rebuild ? 'Rebuild' : '✓'} ▾`;
+      const text = `Updated ${at ? at.toLocaleDateString([], { month: 'numeric', day: 'numeric' }) : ''}\n${rebuild ? 'Click Build Lineups to use it.' : 'Lineups rebuilt since.'}\n\n${info.text.split(' · ').join('\n')}`;
+      if (sum.textContent !== label) sum.textContent = label;
+      if (panel.textContent !== text) panel.textContent = text;
+      sum.style.background = rebuild ? '#451a03' : '#052e16';
+      sum.style.borderColor = rebuild ? '#f59e0b' : '#166534';
+      sum.style.color = rebuild ? '#fde68a' : '#bbf7d0';
     }
     setInterval(showAutoConfig, 1000);
     async function checkAutoConfig() {
