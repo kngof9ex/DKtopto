@@ -1,73 +1,69 @@
 {
  "type": "dk-config",
  "sport": "nba",
+ "slate": "2026-12-31",
+ "id": "nba-1798737545",
+ "updated": "2026-12-31T12:19:05-05:00",
  "players": [
   {
-   "name": "Joel Embiid",
-   "out": true
+   "name": "Brayden Burries",
+   "minExp": 30,
+   "note": "starting with Ryan Rollins out, top value"
   },
   {
-   "name": "Will Riley",
-   "out": true
+   "name": "Darius Garland",
+   "maxExp": 35,
+   "note": "questionable, ankle; missed last three games"
   },
   {
-   "name": "Kyshawn George",
-   "out": true
+   "name": "Keaton Wagler",
+   "maxExp": 20,
+   "note": "questionable, shoulder; role shrinks if Garland returns"
   },
   {
-   "name": "Devin Carter",
-   "out": true
+   "name": "Baba Miller",
+   "maxExp": 25,
+   "note": "questionable, foot"
   },
   {
-   "name": "LeBron James",
-   "out": true
+   "name": "T.J. McConnell",
+   "maxExp": 25,
+   "note": "questionable, hamstring"
   },
   {
-   "name": "Immanuel Quickley",
-   "out": true
+   "name": "Donte DiVincenzo",
+   "maxExp": 35,
+   "note": "recently back from Achilles tear, playing 21 to 24 minutes"
   },
   {
-   "name": "Michael Porter Jr.",
-   "out": true
+   "name": "Zuby Ejiofor",
+   "maxExp": 35,
+   "note": "cheap; starting role not confirmed with Jalen Johnson out"
   },
   {
-   "name": "Saddiq Bey",
-   "out": true
+   "name": "Jock Landale",
+   "maxExp": 30,
+   "note": "cheap bench center behind Onyeka Okongwu"
   },
   {
-   "name": "Ronald Holland II",
-   "maxExp": 26
+   "name": "Marvin Bagley III",
+   "maxExp": 25,
+   "note": "cheap bench big behind Nikola Jokic"
   },
   {
-   "name": "Cam Thomas",
-   "maxExp": 36
+   "name": "Craig Porter Jr.",
+   "maxExp": 25,
+   "note": "cheap bench guard, limited role"
   },
   {
-   "name": "Ryan Dunn",
-   "maxExp": 40
+   "name": "Meleek Thomas",
+   "maxExp": 25,
+   "note": "cheap bench guard, recent scoring down"
   },
   {
-   "name": "Jalen Duren",
-   "maxExp": 0
-  },
-  {
-   "name": "Jaxson Hayes",
-   "out": true
-  },
-  {
-   "name": "Oso Ighodaro",
-   "maxExp": 30
-  },
-  {
-   "name": "Adem Bona",
-   "maxExp": 40
-  },
-  {
-   "name": "Paul Reed",
-   "maxExp": 20
+   "name": "Zyon Pullin",
+   "maxExp": 25,
+   "note": "cheap bench guard, low projection"
   }
- ],
- "slate": "2026-12-30",
- "id": "nba-1798681499",
- "updated": "2026-12-30T20:44:59-05:00"
+ ]
 }
