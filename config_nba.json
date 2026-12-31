@@ -2,8 +2,8 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2026-12-31",
- "id": "nba-1798743846",
- "updated": "2026-12-31T14:04:06-05:00",
+ "id": "nba-1798746435",
+ "updated": "2026-12-31T14:47:15-05:00",
  "players": [
   {
    "name": "Brayden Burries",
@@ -21,19 +21,9 @@
    "note": "questionable, ankle; missed last three games"
   },
   {
-   "name": "Keaton Wagler",
-   "maxExp": 20,
-   "note": "questionable, shoulder; role shrinks if Garland returns"
-  },
-  {
    "name": "Baba Miller",
    "out": true,
    "note": "listed out, foot"
-  },
-  {
-   "name": "T.J. McConnell",
-   "maxExp": 25,
-   "note": "questionable, hamstring"
   },
   {
    "name": "Donte DiVincenzo",
@@ -42,13 +32,8 @@
   },
   {
    "name": "Zuby Ejiofor",
-   "maxExp": 35,
-   "note": "cheap; bench minutes up with Jalen Johnson out, start unconfirmed"
-  },
-  {
-   "name": "Jock Landale",
-   "maxExp": 30,
-   "note": "cheap bench center behind Onyeka Okongwu"
+   "maxExp": 25,
+   "note": "cheap; coming off bench, Luguentz Dort reported starting"
   },
   {
    "name": "Marvin Bagley III",
@@ -73,7 +58,7 @@
   {
    "name": "Nate Ament",
    "maxExp": 35,
-   "note": "cheap forward, too much exposure for his projection"
+   "note": "cheap projected starter, too much exposure for his projection"
   },
   {
    "name": "AJ Green",
