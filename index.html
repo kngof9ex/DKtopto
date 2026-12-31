@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.10.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.11.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -121,7 +121,7 @@
         <div>
           <button onclick="masterSyncAndTune()" id="btn-master-sync" type="button" class="w-full py-1.5 rounded-lg bg-slate-950 text-xs font-bold text-amber-400 border border-slate-800 cursor-pointer">⚡ Refresh Data</button>
           <div id="sync-status" class="text-[10px] text-slate-500 mt-1">Runs by itself when you upload projections.</div>
-          <div id="proj-times" class="text-[10px] text-slate-400 mt-1"></div>
+          <div id="proj-times" class="text-[10px] text-slate-400 mt-1 space-y-1"></div>
         </div>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.10.0';
+    const APP_VERSION = '2.11.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -2864,6 +2864,31 @@
       return d.toDateString() === new Date().toDateString() ? 'updated ' + time : `updated ${d.getMonth() + 1}/${d.getDate()} ${time}`;
     }
 
+    // One line per projection file: the time the site says it last updated (typed in) and when the file was uploaded.
+    // A new upload replaces the source, so an old site time never carries over to a new file.
+    function renderProjTimes(box, m) {
+      if (!box || box.contains(document.activeElement)) return;
+      const list = (m.sources || []).filter(x => x.sourceType !== 'props');
+      const sig = JSON.stringify([state.mode, new Date().toDateString(), list.map(x => [x.name, x.sourceType, x.updated, x.siteTime || ''])]);
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
+      box.replaceChildren(...list.map(x => {
+        const label = { players: 'DFS Army', dff: 'DFF' }[x.sourceType] || x.name;
+        const row = document.createElement('div'), input = document.createElement('input'), after = document.createElement('span');
+        row.className = 'flex flex-wrap items-center gap-1';
+        const before = document.createElement('span');
+        before.textContent = label + ' site:';
+        input.type = 'text'; input.maxLength = 30; input.value = x.siteTime || ''; input.placeholder = 'not entered';
+        input.id = 'site-time-' + (x.sourceType || 'other');
+        input.setAttribute('aria-label', label + ' site update time');
+        input.className = 'w-20 bg-slate-950 border border-slate-800 rounded px-1 text-[10px] text-white font-mono';
+        input.oninput = () => { x.siteTime = input.value.trim(); };
+        after.textContent = '· file ' + projTime(x.updated).replace('updated ', 'from ');
+        row.append(before, input, after);
+        return row;
+      }));
+    }
+
     function refreshUi() {
       const $ = id => document.getElementById(id), m = cur();
       const set = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
@@ -2871,7 +2896,7 @@
       set($('lbl-entries-file'), m.entries?.length ? `✓ ${m.lastEntriesFile || 'loaded'}` : 'not loaded, optional');
       const sources = (m.sources || []).map(x => x.name);
       set($('lbl-proj-file'), sources.length ? '✓ ' + sources.join(', ') : 'not loaded');
-      set($('proj-times'), (m.sources || []).filter(x => x.sourceType !== 'props').map(x => `${{ players: 'DFS Army', dff: 'Daily Fantasy Fuel' }[x.sourceType] || x.name}: ${projTime(x.updated)}`).join(' · '));
+      renderProjTimes($('proj-times'), m);
       const warn = [];
       if (m.players.length) {
         const cpt = state.mode === 'showdown' ? m.players.filter(p => p.cptLocked) : [];
