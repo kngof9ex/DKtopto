@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.11.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.12.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.11.0';
+    const APP_VERSION = '2.12.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -950,7 +950,7 @@
         populatePosFilter();
         cur().codex = false; cur().codexOpts = null; cur().sdDefaults = false; renderRules();
         applyPlayersCsv(); applyLabModelToPool(); applySdDefaults(true); renderSlateGames();
-        renderPool(); scheduleAutoSave();
+        renderPool(); scheduleAutoSave(); scheduleCloudSave();
         showToast(`Loaded ${cur().players.length} players from ${file.name}.`, 'success');
       };
       reader.readAsText(file);
@@ -2519,7 +2519,57 @@
       catch (e) { logEvent('ERROR', 'Local save: ' + e.message); }
     }
 
-    async function saveToCloud(silent = false) {
+    // ---- Guard against an older copy overwriting a newer one ----
+    const slateDay = m => (m.players || []).map(p => String(p.gameInfo || '').match(/(\d\d)\/(\d\d)\/(\d{4})/)).filter(Boolean).map(x => x[3] + x[1] + x[2]).sort()[0] || '';
+    const filesAt = m => Math.max(m.filesAt || 0, ...(m.sources || []).filter(x => x.sourceType !== 'props').map(x => x.updated || 0));
+    // Is the cloud copy of one sport newer than this one? A later slate wins, then newer projection files on the same slate, then the latest save.
+    function cloudNewer(c, l) {
+      if (!c?.players?.length) return false;
+      if (!l.players.length) return true;
+      const dc = slateDay(c), dl = slateDay(l);
+      if (dc && dl && dc !== dl) return dc > dl;
+      if (slateKey(c.players) === slateKey(l.players) && filesAt(c) !== filesAt(l)) return filesAt(c) > filesAt(l);
+      return (c.savedAt || 0) > (l.savedAt || 0);
+    }
+
+    // Saved export copies are kept from both sides, so scoring still works after either one wins.
+    function mergeExports(a, b) {
+      const by = new Map();
+      [...(a || []), ...(b || [])].forEach(r => {
+        const o = by.get(r.slate);
+        if (!o || (!!r.keep === !!o.keep ? r.at > o.at : !!r.keep)) by.set(r.slate, r);
+      });
+      return [...by.values()].sort((x, y) => y.at - x.at).slice(0, 3);
+    }
+
+    const deletedHistory = () => { try { return JSON.parse(localStorage.getItem('dk_hist_deleted')) || []; } catch (_) { return []; } };
+    function mergeHistory(cloud) {
+      const gone = [...new Set([...deletedHistory(), ...(cloud?.deletedHistory || [])])].slice(-200);
+      const at = h => +String(h.id || '').split('_').pop() || 0, by = new Map();
+      [...(state.history || []), ...(cloud?.history || [])].forEach(h => {
+        if (gone.includes(h.id)) return;
+        const key = h.slate ? `${h.mode}|${h.slate}` : h.id, o = by.get(key);
+        if (!o || at(h) > at(o)) by.set(key, h);
+      });
+      state.history = [...by.values()].sort((x, y) => at(y) - at(x));
+      try { localStorage.setItem('dk_hist_deleted', JSON.stringify(gone)); localStorage.setItem('dk_model_history_v1', JSON.stringify(state.history)); } catch (e) { logEvent('ERROR', 'Local history save: ' + e.message); }
+    }
+
+    async function readCloud(url, pin) {
+      const resp = await fetch(`${url}?pin=${encodeURIComponent(pin)}`, { redirect: 'follow' });
+      const data = JSON.parse(await resp.text(), (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v);
+      if (!data.ok) throw new Error(data.error || 'Could not read the cloud copy');
+      return data.state || {};
+    }
+
+    let saveQueue = Promise.resolve(), cloudSaveTimer = null, keptNotice = '';
+    function saveToCloud(silent = false) { return saveQueue = saveQueue.then(() => guardedSave(silent)); }
+    function scheduleCloudSave() {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => { if (cloudReady) saveToCloud(true); }, 4000);
+    }
+
+    async function guardedSave(silent) {
       saveCloudConfig();
       saveLocal();
       const { url, pin } = loadCloudConfig();
@@ -2527,28 +2577,31 @@
       if (!url || !pin) { if (statusEl) statusEl.textContent = 'Saved local'; return; }
       try {
         if (statusEl) statusEl.textContent = 'Saving...';
-        if (!cloudReady || ALL_MODES.every(m => !state.modes[m].players.length)) await keepCloudData(url, pin);
+        // Always read the cloud copy first. If it can't be read, nothing is written.
+        const cloud = await readCloud(url, pin);
+        const modes = {}, kept = [];
+        let took = false;
+        ALL_MODES.forEach(m => {
+          const c = cloud.modes?.[m];
+          if (c?.players?.length && !state.modes[m].players.length && !clearedModes.has(m)) { state.modes[m] = Object.assign(makeModeState(), c); backfillRawCsvProj(state.modes[m]); sigs[m] = sigOf(m); took = true; }
+          const l = state.modes[m];
+          if (c?.exports?.length && !clearedModes.has(m)) l.exports = mergeExports(l.exports, c.exports);
+          if (l.players.length) l.filesAt = filesAt(l);
+          if (!clearedModes.has(m) && cloudNewer(c, l)) { modes[m] = Object.assign({}, c, { exports: l.exports }); kept.push(m); }
+          else modes[m] = l;
+        });
+        mergeHistory(cloud);
+        cloudReady = true;
+        if (took) { showRestored(); saveLocal(); showToast('Kept your saved data from Google Drive.', 'success'); }
         cloudDirty = false;
-        const res = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, action: 'save_state', state: { mode: state.mode, modes: state.modes, history: state.history } }) });
+        const res = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, action: 'save_state', state: { mode: state.mode, modes, history: state.history, deletedHistory: deletedHistory() } }) });
         if (!res.ok || !JSON.parse(await res.text()).ok) throw new Error('rejected');
-        if (statusEl) statusEl.textContent = 'Saved ✓ ' + new Date().toLocaleTimeString();
-        if (!silent) showToast('Saved state to Google Drive!', 'success');
-      } catch (e) { cloudDirty = true; logEvent('ERROR', 'Cloud save: ' + e.message); if (statusEl) statusEl.textContent = 'Local only'; }
-    }
-
-    // Before a new or empty browser saves, pull in anything the cloud copy has that this one lacks, so it is never wiped.
-    async function keepCloudData(url, pin) {
-      const resp = await fetch(`${url}?pin=${encodeURIComponent(pin)}`, { redirect: 'follow' });
-      const data = JSON.parse(await resp.text(), (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v);
-      if (!data.ok) throw new Error(data.error || 'Could not read the cloud copy');
-      let took = false;
-      ALL_MODES.forEach(m => {
-        const c = data.state?.modes?.[m];
-        if (c?.players?.length && !state.modes[m].players.length && !clearedModes.has(m)) { state.modes[m] = Object.assign(makeModeState(), c); backfillRawCsvProj(state.modes[m]); sigs[m] = sigOf(m); took = true; }
-      });
-      if (data.state?.history?.length && !state.history.length) state.history = data.state.history;
-      cloudReady = true;
-      if (took) { showRestored(); saveLocal(); showToast('Kept your saved data from Google Drive.', 'success'); }
+        const names = kept.map(m => m === 'showdown' ? 'Showdown' : m.toUpperCase()).join(', ');
+        if (statusEl) statusEl.textContent = 'Saved ✓ ' + new Date().toLocaleTimeString() + (names ? ` · cloud has newer ${names}: press Load` : '');
+        if (names && (!silent || names !== keptNotice)) showToast(`The cloud copy of ${names} is newer, so it was not overwritten. Press Load under Cloud Sync to get it.`, 'error');
+        else if (!silent) showToast('Saved state to Google Drive!', 'success');
+        keptNotice = names;
+      } catch (e) { cloudDirty = true; logEvent('ERROR', 'Cloud save: ' + e.message); if (statusEl) statusEl.textContent = 'Local only'; if (!silent) showToast('Cloud save failed. Your data is saved on this device.', 'error'); }
     }
 
     function showRestored() {
@@ -2583,9 +2636,9 @@
         ALL_MODES.forEach(m => {
           const c = data.state?.modes?.[m], l = state.modes[m];
           if (!c) return;
-          if ((c.savedAt || 0) > (l.savedAt || 0) || (!l.savedAt && !l.players.length && c.players?.length)) { state.modes[m] = Object.assign(makeModeState(), c); backfillRawCsvProj(state.modes[m]); sigs[m] = sigOf(m); took = true; }
+          if (cloudNewer(c, l) || (!c.players?.length && !l.players.length && (c.savedAt || 0) > (l.savedAt || 0))) { const ex = mergeExports(l.exports, c.exports); state.modes[m] = Object.assign(makeModeState(), c, { exports: ex }); backfillRawCsvProj(state.modes[m]); sigs[m] = sigOf(m); took = true; }
         });
-        if (data.state?.history?.length && !state.history.length) state.history = data.state.history;
+        mergeHistory(data.state);
         if (blank && data.state?.mode) state.mode = data.state.mode;
         cloudReady = true;
         if (took) { showRestored(); saveLocal(); showToast('Loaded your latest data from Google Drive.', 'success'); }
@@ -2883,6 +2936,7 @@
         input.setAttribute('aria-label', label + ' site update time');
         input.className = 'w-20 bg-slate-950 border border-slate-800 rounded px-1 text-[10px] text-white font-mono';
         input.oninput = () => { x.siteTime = input.value.trim(); };
+        input.onchange = scheduleCloudSave;
         after.textContent = '· file ' + projTime(x.updated).replace('updated ', 'from ');
         row.append(before, input, after);
         return row;
@@ -2961,8 +3015,9 @@
         const data = JSON.parse(await resp.text(), (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v);
         if (!data.ok) throw new Error(data.error || 'Load failed');
         const cloud = data.state || {};
-        if (cloud.modes) ALL_MODES.forEach(m => { if (cloud.modes[m]) { state.modes[m] = Object.assign(makeModeState(), cloud.modes[m]); backfillRawCsvProj(state.modes[m]); } });
-        if (Array.isArray(cloud.history) && cloud.history.length) state.history = cloud.history;
+        if (cloud.modes) ALL_MODES.forEach(m => { if (cloud.modes[m]) { const ex = mergeExports(state.modes[m].exports, cloud.modes[m].exports); state.modes[m] = Object.assign(makeModeState(), cloud.modes[m], { exports: ex }); backfillRawCsvProj(state.modes[m]); sigs[m] = sigOf(m); clearedModes.delete(m); } });
+        mergeHistory(cloud);
+        cloudReady = true;
         switchMode(silent && cloud.mode ? cloud.mode : state.mode);
         applyModeSettingsToUi(cur().settings);
         if (statusEl) statusEl.textContent = 'Synced ✓';
@@ -3004,7 +3059,7 @@
         if (numInput && allRows.length > 0) numInput.value = allRows.length;
         const n = showEntryLineups(allRows);
         showToast(`Loaded ${allRows.length} entry lineup(s) from ${file.name}.` + (n ? ` Showing ${n} filled lineup(s).` : ''), 'success');
-        scheduleAutoSave();
+        scheduleAutoSave(); scheduleCloudSave();
       };
       reader.readAsText(file);
       e.target.value = '';
@@ -3249,6 +3304,7 @@
     function confirmDeleteHistory() {
       if (!pendingDeleteId) return;
       state.history = (state.history || []).filter((h) => h.id !== pendingDeleteId);
+      try { localStorage.setItem('dk_hist_deleted', JSON.stringify([...deletedHistory(), pendingDeleteId].slice(-200))); } catch (e) { logEvent('ERROR', 'History delete: ' + e.message); }
       persistHistory();
       closeDeleteModal();
       renderResultsTab();
@@ -3418,7 +3474,7 @@
           try { await step(); } catch (e) { failed.push(name); logEvent('ERROR', `${name}: ${e.message}`); }
         }
         ['vegas', 'sleeper', 'odds'].forEach(k => { if (/failed/.test(document.getElementById('status-' + k)?.textContent)) failed.push(k === 'sleeper' ? 'injuries' : k); });
-        scheduleAutoSave();
+        scheduleAutoSave(); scheduleCloudSave();
         status.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${failed.length ? ` · skipped: ${failed.join(', ')}` : ''}`;
         showToast(failed.length ? `Sync finished. Skipped: ${failed.join(', ')}.` : 'Sync finished, injury bump applied where eligible.', failed.length ? 'error' : 'success');
       } finally {
