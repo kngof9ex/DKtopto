@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.12.1</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.12.2</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.12.1';
+    const APP_VERSION = '2.12.2';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -1719,7 +1719,10 @@
               if (pPos === 'RB' && chosen.some(x => String(x.pos || '').includes('QB') && x.team === p.team)) continue;
               if (pPos === 'QB' && chosen.some(x => String(x.pos || '').includes('RB') && x.team === p.team)) continue;
             }
-            if (stackTeam && chosen.filter(x => x.team === stackTeam && x.pos !== 'G').length < nhlStackSize && (p.team !== stackTeam || p.pos === 'G')) continue;
+            // NHL: take the goalie first. Picked last, the skaters have usually spent too much to afford any goalie.
+            const needG = isNhl && !chosen.some(x => x.pos === 'G');
+            if (needG && (p.pos !== 'G' || (stackTeam && nhlNoOppG && p.opp === stackTeam))) continue;
+            if (stackTeam && p.pos !== 'G' && p.team !== stackTeam && chosen.filter(x => x.team === stackTeam && x.pos !== 'G').length < nhlStackSize) continue;
             if (nhlNoOppG && (p.pos === 'G' ? chosen.some(x => x.pos !== 'G' && x.opp === p.team) : chosen.some(x => x.pos === 'G' && x.team === p.opp))) continue;
             if (mlbNoPStack) {
               const pPos = String(p.pos || '').toUpperCase();
