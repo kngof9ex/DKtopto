@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.7.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.8.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -569,7 +569,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.7.0';
+    const APP_VERSION = '2.8.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
@@ -3407,6 +3407,60 @@
         });
       }
 
+      // The history gets its own Drive file, so it never slows the normal cloud save.
+      const KEYS = ['date', 'hour', 'fee', 'cash', 'ticket', 'place', 'entries', 'paid', 'points', ...DIMS];
+      let cloudCopy = '';
+      async function pack(d) {
+        const json = JSON.stringify({ n: d.n, at: d.at, dict: d.dict, mine: Array.from(d.mine), c: Object.fromEntries(KEYS.map(k => [k, Array.from(d.c[k])])) });
+        const bytes = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+        return btoa(bin);
+      }
+      async function unpack(gz) {
+        const bytes = Uint8Array.from(atob(gz), ch => ch.charCodeAt(0));
+        const d = JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+        d.mine = Int32Array.from(d.mine);
+        KEYS.forEach(k => d.c[k] = (k === 'points' ? Float32Array : Int32Array).from(d.c[k]));
+        return d;
+      }
+      async function saveCloudCopy(d) {
+        const { url, pin } = loadCloudConfig();
+        if (!url || !pin) return;
+        cloudCopy = 'Saving to Google Drive…'; render();
+        try {
+          const res = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, action: 'save_contests', at: d.at, gz: await pack(d) }) });
+          const data = JSON.parse(await res.text());
+          if (!data.savedContests) throw new Error(data.error || 'not saved');
+          cloudCopy = 'Saved to Google Drive.';
+          showToast('Contest history saved to Google Drive.', 'success');
+        } catch (e) {
+          cloudCopy = 'Saved in this browser only.';
+          logEvent('ERROR', 'Contest history cloud save: ' + e.message);
+          showToast('Contest history was not saved to Google Drive. Update your Apps Script, then upload the file again.', 'error');
+        }
+        render();
+      }
+      async function loadCloudCopy() {
+        const { url, pin } = loadCloudConfig();
+        if (!url || !pin) return;
+        try {
+          const removed = localStorage.getItem('dk_mc_removed') || '';
+          const since = D && D.at > removed ? D.at : removed;
+          const res = await fetch(`${url}?action=load_contests&since=${encodeURIComponent(since)}&pin=${encodeURIComponent(pin)}`, { redirect: 'follow' });
+          const data = JSON.parse(await res.text());
+          if (data.contests === undefined) return;
+          const got = data.contests;
+          if (got?.gz && (!D || got.at > D.at)) {
+            const d = await unpack(got.gz);
+            if (D && D.at >= d.at) return;
+            D = d; cloudCopy = 'Loaded from Google Drive.';
+            await idb('readwrite', s => s.put(D, 'history'));
+          } else if (data.same && D) cloudCopy = 'Saved to Google Drive.';
+          render();
+        } catch (e) { logEvent('ERROR', 'Contest history cloud load: ' + e.message); }
+      }
+
       async function upload(e) {
         const file = e.target.files[0];
         e.target.value = '';
@@ -3421,7 +3475,9 @@
           try { await idb('readwrite', s => s.put(D, 'history')); }
           catch (err) { logEvent('ERROR', 'Contest history save: ' + err.message); showToast('Loaded, but this browser could not save it. Upload it again after a refresh.', 'error'); }
           Object.keys(F).forEach(k => F[k] = ''); range = 'all';
+          cloudCopy = '';
           render();
+          saveCloudCopy(D);
         } catch (err) {
           logEvent('ERROR', 'Contest history: ' + err.message);
           showToast(`History upload failed: ${err.message}`, 'error');
@@ -3430,7 +3486,9 @@
       }
 
       async function clearData() {
-        if (!D || !confirm('Remove the saved contest history from this browser?')) return;
+        if (!D || !confirm('Remove the contest history from this browser? A copy saved in Google Drive stays there.')) return;
+        localStorage.setItem('dk_mc_removed', D.at);
+        cloudCopy = '';
         D = null;
         try { await idb('readwrite', s => s.delete('history')); } catch (e) {}
         render();
@@ -3536,7 +3594,7 @@
       function render() {
         $('mc-empty').classList.toggle('hidden', !!D);
         $('mc-body').classList.toggle('hidden', !D);
-        $('mc-status').textContent = D ? `${num(D.n)} entries loaded ${new Date(D.at).toLocaleDateString()}. Saved in this browser only.` : 'Upload your DraftKings contest entry history (CSV or ZIP).';
+        $('mc-status').textContent = D ? `${num(D.n)} entries loaded ${new Date(D.at).toLocaleDateString()}. ${cloudCopy || 'Saved in this browser.'}` : 'Upload your DraftKings contest entry history (CSV or ZIP).';
         if (!D) return;
         fillSelect('mc-sport', 'sport', D.dict.sport, 'All sports');
         fillSelect('mc-game', 'game', D.dict.game, 'All game types');
@@ -3621,7 +3679,7 @@
         });
         if (view === 'mine' && !loaded) {
           loaded = true;
-          idb('readonly', s => s.get('history')).then(d => { if (d && !D) D = d; render(); }).catch(() => render());
+          idb('readonly', s => s.get('history')).then(d => { if (d && !D) D = d; render(); }).catch(() => render()).then(loadCloudCopy);
         }
       }
 
