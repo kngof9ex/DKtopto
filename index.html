@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.12.2</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.13.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.12.2';
+    const APP_VERSION = '2.13.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -1619,6 +1619,8 @@
         }
         const chosen = isShowdown ? [] : [...locked];
         let stackTeam = null;
+        // NHL: weigh salary against projection, by a different amount each attempt, so lineups aren't all stars and minimum-price fillers.
+        const salWeight = isNhl ? Math.random() * 2 : 0;
         for (let i = 0, roll = Math.random() * stackTotal; i < stacks.length && !stackTeam; i++) if ((roll -= stacks[i].w) <= 0) stackTeam = stacks[i].team;
         // fill the minimums: pick who is furthest behind
         const musts = [];
@@ -1666,7 +1668,8 @@
           const need = Math.ceil((p.minExp || 0) / 100 * numLineups) - (playerCounts[p.uid] || 0);
           const minMult = need > 0 && numLineups - built.length <= need * 1.5 ? 3 : 1;
           const flexNeed = Math.ceil((p.flexMin || 0) / 100 * numLineups) - ((playerCounts[p.uid] || 0) - (playerCounts[`CPT_${p.uid}`] || 0));
-          return { p, score: base * ownPen * noise * minMult, cm: cptMult, noCpt, fm: flexNeed > 0 && numLineups - built.length <= flexNeed * 3 ? 3 : 0 };
+          const worth = salWeight && p.pos !== 'G' ? Math.max(0.01, base - salWeight * p.sal / 1000) : base;
+          return { p, score: worth * ownPen * noise * minMult, cm: cptMult, noCpt, fm: flexNeed > 0 && numLineups - built.length <= flexNeed * 3 ? 3 : 0 };
         }).filter(Boolean).sort((a, b) => b.score * (b.cm || 1) - a.score * (a.cm || 1));
         const openBySal = isShowdown ? bySal : scored.map(x => x.p).sort((a, b) => a.sal - b.sal);
 
@@ -2352,6 +2355,7 @@
       return true;
     }
 
+    let repeatOk = { key: '', at: 0 };
     function exportEntriesCsv() {
       const lineups = cur().lineups || [];
       if (!lineups.length) { showToast('Build lineups first before exporting.', 'error'); return; }
@@ -2379,6 +2383,16 @@
         }
         return spent <= salaryCap;
       };
+      // Fewer lineups than entries means the same few get copied across all of them: ask before doing that.
+      const ids = exportRows.map(e => cleanId(e['Entry ID'] || e['EntryID'])).filter(Boolean);
+      if (lineups.length < ids.length && ids.some(id => !(cur().lineupsByEntryId || {})[id])) {
+        const key = `${state.mode}|${ids.length}|${lineupSig()}`;
+        if (repeatOk.key !== key || Date.now() - repeatOk.at > 20000) {
+          repeatOk = { key, at: Date.now() };
+          showToast(`Only ${lineups.length} lineup(s) for ${ids.length} entries, so they would repeat. Nothing was exported. Build again, or press Export again within 20 seconds to export with repeats.`, 'error');
+          return;
+        }
+      }
       const lines = [], written = [];
       const reordered = new Set();
       const arrange = lu => { if (orderForLateSwap(lu)) reordered.add(lu); };
