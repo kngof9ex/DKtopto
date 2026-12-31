@@ -1,0 +1,59 @@
+{
+ "type": "dk-config",
+ "sport": "showdown",
+ "slate": "2026-12-31",
+ "id": "showdown-1798740431",
+ "updated": "2026-12-31T13:07:11-05:00",
+ "players": [
+  {
+   "name": "Colbie Young",
+   "out": false,
+   "note": "full practice all week, no injury designation"
+  },
+  {
+   "name": "Ja'Kobi Lane",
+   "minExp": 30,
+   "note": "lead outside receiver with Rashod Bateman out, good value"
+  },
+  {
+   "name": "Samaje Perine",
+   "maxExp": 25,
+   "note": "back to backup role with Chase Brown returning"
+  },
+  {
+   "name": "Derrick Henry",
+   "maxExp": 35,
+   "note": "Justice Hill out-snapped him last game; Ravens big underdogs"
+  },
+  {
+   "name": "Ravens",
+   "maxExp": 20,
+   "note": "Hamilton, Humphrey and Awuzie out against healthy Burrow"
+  },
+  {
+   "name": "Jack Endries",
+   "maxExp": 35,
+   "note": "cheap tight end, low projection"
+  },
+  {
+   "name": "Dohnte Meyers",
+   "maxExp": 25,
+   "note": "cheap receiver, fewer chances with Colbie Young back"
+  },
+  {
+   "name": "Drew Sample",
+   "maxExp": 25,
+   "note": "cheap tight end, low projection"
+  },
+  {
+   "name": "Josh Cuevas",
+   "maxExp": 25,
+   "note": "cheap backup tight end, low projection"
+  },
+  {
+   "name": "Elijah Sarratt",
+   "maxExp": 20,
+   "note": "low projection for his salary"
+  }
+ ]
+}
