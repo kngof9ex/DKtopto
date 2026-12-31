@@ -2,8 +2,8 @@
  "type": "dk-config",
  "sport": "showdown",
  "slate": "2026-12-31",
- "id": "showdown-1798740431",
- "updated": "2026-12-31T13:07:11-05:00",
+ "id": "showdown-1798753363",
+ "updated": "2026-12-31T16:42:43-05:00",
  "players": [
   {
    "name": "Colbie Young",
@@ -16,13 +16,18 @@
    "note": "lead outside receiver with Rashod Bateman out, good value"
   },
   {
+   "name": "Evan McPherson",
+   "minExp": 25,
+   "note": "good value kicker, Bengals favored by a touchdown, light wind"
+  },
+  {
    "name": "Samaje Perine",
    "maxExp": 25,
    "note": "back to backup role with Chase Brown returning"
   },
   {
    "name": "Derrick Henry",
-   "maxExp": 35,
+   "maxExp": 25,
    "note": "Justice Hill out-snapped him last game; Ravens big underdogs"
   },
   {
@@ -52,8 +57,14 @@
   },
   {
    "name": "Elijah Sarratt",
-   "maxExp": 20,
-   "note": "low projection for his salary"
+   "maxExp": 0,
+   "note": "fell behind Larvadain in snaps last game, very low projection",
+   "flexMin": 0
+  },
+  {
+   "name": "Matt Hibner",
+   "maxExp": 25,
+   "note": "cheap tight end in a four-man rotation"
   }
  ]
 }
