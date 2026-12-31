@@ -1,0 +1,99 @@
+{
+ "type": "dk-config",
+ "sport": "nhl",
+ "slate": "2026-12-31",
+ "id": "nhl-1798735998",
+ "updated": "2026-12-31T11:53:18-05:00",
+ "players": [
+  {
+   "name": "Jet Greaves",
+   "out": true,
+   "note": "not starting, Cam Talbot slated to start"
+  },
+  {
+   "name": "Logan Thompson",
+   "out": true,
+   "note": "not starting, Charlie Lindgren confirmed"
+  },
+  {
+   "name": "Ilya D. Nabokov",
+   "out": true,
+   "note": "not starting, coach named Scott Wedgewood"
+  },
+  {
+   "name": "Sebastian Cossa",
+   "out": true,
+   "note": "not starting, Karel Vejmelka confirmed"
+  },
+  {
+   "name": "Victor Olofsson",
+   "out": true,
+   "note": "out, undisclosed injury"
+  },
+  {
+   "name": "Rasmus Andersson",
+   "out": true,
+   "note": "out, lower-body injury"
+  },
+  {
+   "name": "Jonas Johansson",
+   "maxExp": 0,
+   "note": "not one of Ottawa's two listed goalies"
+  },
+  {
+   "name": "Jake Guentzel",
+   "maxExp": 10,
+   "note": "day-to-day, listed injured in NHL.com projected lineup"
+  },
+  {
+   "name": "Stuart Skinner",
+   "maxExp": 20,
+   "note": "expected starter but unconfirmed, Nico Daws back from injury"
+  },
+  {
+   "name": "Nico Daws",
+   "maxExp": 20,
+   "note": "just off injured reserve, Stuart Skinner expected to start"
+  },
+  {
+   "name": "Joonas Korpisalo",
+   "maxExp": 20,
+   "note": "unconfirmed, several previews project Dylan Garand"
+  },
+  {
+   "name": "Carter Hart",
+   "maxExp": 25,
+   "note": "unconfirmed, some previews project Adin Hill"
+  },
+  {
+   "name": "Arturs Silovs",
+   "maxExp": 20,
+   "note": "unconfirmed, sharing starts with Sergei Murashov"
+  },
+  {
+   "name": "Linus Ullmark",
+   "maxExp": 35,
+   "note": "expected to start but not confirmed"
+  },
+  {
+   "name": "Brayden Point",
+   "minExp": 25,
+   "note": "top value center, bigger role with Kucherov suspended"
+  },
+  {
+   "name": "Esa Lindell",
+   "maxExp": 30,
+   "note": "cheap defenseman, projection sources far apart"
+  },
+  {
+   "name": "Noah Hanifin",
+   "maxExp": 35,
+   "note": "cheap defenseman, projection sources far apart"
+  },
+  {
+   "name": "Ridly Greig",
+   "maxExp": 35,
+   "note": "cheap depth center, limit exposure"
+  }
+ ]
+}
