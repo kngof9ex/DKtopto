@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.13.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.13.1</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.13.0';
+    const APP_VERSION = '2.13.1';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -943,7 +943,9 @@
             gameLocked: isGameLocked({ gameInfo })
           });
         });
+        const prevPlayers = cur().players;
         cur().players = state.mode === 'showdown' ? Array.from(showdownByName.values()) : players;
+        const droppedEntries = dropStaleEntries(prevPlayers);
         cur().lastDkFile = file.name;
         document.getElementById('lbl-dk-file').textContent = file.name;
         backfillRawCsvProj(cur());
@@ -951,7 +953,7 @@
         cur().codex = false; cur().codexOpts = null; cur().sdDefaults = false; renderRules();
         applyPlayersCsv(); applyLabModelToPool(); applySdDefaults(true); renderSlateGames();
         renderPool(); scheduleAutoSave(); scheduleCloudSave();
-        showToast(`Loaded ${cur().players.length} players from ${file.name}.`, 'success');
+        showToast(`Loaded ${cur().players.length} players from ${file.name}.` + (droppedEntries ? ' Removed the old DKEntries: upload this slate\'s entries file before exporting.' : ''), 'success');
       };
       reader.readAsText(file);
       e.target.value = '';
@@ -2003,6 +2005,22 @@
       return ids.length > 0 && ids.filter(i => known.has(i)).length < ids.length * 0.9;
     }
 
+    const slateGames = ps => new Set((ps || []).map(p => (String(p.gameInfo || '').match(/[A-Z]+@[A-Z]+ \d{2}\/\d{2}\/\d{4}/) || [])[0]).filter(Boolean));
+
+    // A new slate's salaries make the loaded DKEntries useless: DraftKings rejects old Entry IDs filled with new players
+    function dropStaleEntries(prevPlayers) {
+      const m = cur(), rows = (m.allEntries && m.allEntries.length) ? m.allEntries : (m.entries || []);
+      if (!rows.length) return false;
+      const was = slateGames(prevPlayers), now = slateGames(m.players);
+      const newSlate = was.size && now.size && ![...now].some(g => was.has(g));
+      if (!newSlate && !entriesWrongSlate(rows)) return false;
+      m.entries = []; m.allEntries = []; m.lineupsByEntryId = {}; m.lastEntriesFile = '';
+      const lbl = document.getElementById('lbl-entries-file'), badge = document.getElementById('entries-badge');
+      if (lbl) lbl.textContent = 'not loaded, optional';
+      if (badge) badge.textContent = '';
+      return true;
+    }
+
     // Show the lineups already filled in a DKEntries file on the Lineups and Exposure tabs
     function showEntryLineups(rows) {
       const players = cur().players || [], sd = state.mode === 'showdown', slots = DK_SLOTS[state.mode];
@@ -2383,6 +2401,10 @@
         }
         return spent <= salaryCap;
       };
+      if (exportRows.length && entriesWrongSlate(exportRows)) {
+        showToast('The loaded DKEntries is from a different slate, so DraftKings would reject every lineup. Nothing was exported. Download this slate\'s DKEntries and upload it.', 'error');
+        return;
+      }
       // Fewer lineups than entries means the same few get copied across all of them: ask before doing that.
       const ids = exportRows.map(e => cleanId(e['Entry ID'] || e['EntryID'])).filter(Boolean);
       if (lineups.length < ids.length && ids.some(id => !(cur().lineupsByEntryId || {})[id])) {
