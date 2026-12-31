@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.8.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.9.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -53,6 +53,7 @@
           <button id="btn-mode-nba" onclick="switchMode('nba')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition bg-emerald-600 text-white">NBA</button>
           <button id="btn-mode-nfl" onclick="selectNflGroup()" class="px-3 py-1.5 text-xs font-semibold rounded-md transition text-slate-400 hover:text-white">NFL</button>
           <button id="btn-mode-mlb" onclick="switchMode('mlb')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition text-slate-400 hover:text-white">MLB</button>
+          <button id="btn-mode-nhl" onclick="switchMode('nhl')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition text-slate-400 hover:text-white">NHL</button>
           <button id="btn-mode-pga" onclick="switchMode('pga')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition text-slate-400 hover:text-white">PGA</button>
         </div>
         <div id="nfl-sub-toggle" class="hidden inline-flex bg-slate-950 p-1 rounded-lg border border-slate-800">
@@ -230,6 +231,24 @@
           <label class="flex items-center justify-between text-[11px] text-slate-300 cursor-pointer">
             <span>Tiered Value Cutoff (≥4.6x / ≥4.3x)</span>
             <input id="opt-nba-tier-cutoff" type="checkbox" checked="" class="accent-indigo-500">
+          </label>
+        </div>
+
+        <!-- NHL Controls -->
+        <div id="nhl-stack-controls" class="hidden pt-2 border-t border-slate-800/80 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">NHL Stacking &amp; Rules</div>
+          <label class="flex items-center justify-between text-[11px] text-slate-300 cursor-pointer">
+            <span>No Skaters Against My Goalie</span>
+            <input id="opt-nhl-no-opp-g" type="checkbox" checked="" class="accent-sky-500">
+          </label>
+          <label class="flex items-center justify-between text-[11px] text-slate-300">
+            <span>Team Stack</span>
+            <select id="opt-nhl-stack-size" class="bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 text-[11px] text-white">
+              <option value="0">Off</option>
+              <option value="2">2 skaters</option>
+              <option value="3" selected="">3 skaters</option>
+              <option value="4">4 skaters</option>
+            </select>
           </label>
         </div>
 
@@ -569,14 +588,17 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.8.0';
-    const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'pga'];
+    const APP_VERSION = '2.9.0';
+    const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
+    const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
+    HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
     const DEFAULT_NFL_POS_CAPS = { QB: 13, RB: 35, WR: 30, TE: 25, DST: 27 };
     const DK_SLOTS = {
       nba: ['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F', 'UTIL'],
       nfl: ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'DST'],
       showdown: ['CPT', 'FLEX', 'FLEX', 'FLEX', 'FLEX', 'FLEX'],
       mlb: ['P', 'P', 'C', '1B', '2B', '3B', 'SS', 'OF', 'OF', 'OF'],
+      nhl: ['C', 'C', 'W', 'W', 'W', 'D', 'D', 'G', 'UTIL'],
       pga: ['G', 'G', 'G', 'G', 'G', 'G']
     };
 
@@ -599,6 +621,7 @@
         nfl: makeModeState(),
         showdown: makeModeState(),
         mlb: makeModeState(),
+        nhl: makeModeState(),
         pga: makeModeState()
       }
     };
@@ -752,14 +775,15 @@
     let uiMode = null, baseSettings = null;
     function switchMode(mode) {
       // each sport keeps its own settings
-      const next = ALL_MODES.includes(mode) ? mode : 'nba';
+      const next = ALL_MODES.includes(mode) && !HIDDEN_SPORTS.includes(mode) ? mode : 'nba';
       const changing = uiMode && uiMode !== next;
       if (changing && state.modes[uiMode]?.players.length) state.modes[uiMode].settings = captureCurrentModeSettings();
       uiMode = next;
       const nb = document.getElementById('news-box'); if (nb) { nb.textContent = ''; nb.className = 'hidden'; }
       lastAutoNews = 0;
       auditSort = null;
-      state.mode = ALL_MODES.includes(mode) ? mode : 'nba';
+      state.mode = ALL_MODES.includes(mode) && !HIDDEN_SPORTS.includes(mode) ? mode : 'nba';
+      document.getElementById('nhl-stack-controls')?.classList.toggle('hidden', state.mode !== 'nhl');
       if (state.mode === 'nfl' || state.mode === 'showdown') state.lastNflMode = state.mode;
       const isShowdown = state.mode === 'showdown';
       const isNflGroup = state.mode === 'nfl' || state.mode === 'showdown';
@@ -780,6 +804,7 @@
       document.getElementById('btn-mode-nfl').className = isNflGroup ? activeCls : idleCls;
       document.getElementById('btn-mode-mlb').className = state.mode === 'mlb' ? activeCls : idleCls;
       document.getElementById('btn-mode-pga').className = state.mode === 'pga' ? activeCls : idleCls;
+      document.getElementById('btn-mode-nhl').className = state.mode === 'nhl' ? activeCls : idleCls;
 
       const classicBtn = document.getElementById('btn-mode-nfl-classic');
       if (classicBtn) classicBtn.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md transition ' + (state.mode === 'nfl' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white');
@@ -797,6 +822,7 @@
           nfl: 'https://www.dailyfantasyfuel.com/nfl/projections/draftkings/',
           showdown: 'https://www.dailyfantasyfuel.com/nfl/projections/draftkings/',
           mlb: 'https://www.dailyfantasyfuel.com/mlb/projections/draftkings/',
+          nhl: 'https://www.dailyfantasyfuel.com/nhl/projections/draftkings/',
           pga: 'https://www.dailyfantasyfuel.com/pga/projections/draftkings/'
         };
         dffLink.href = dffUrls[state.mode] || dffUrls.nba;
@@ -806,6 +832,7 @@
         nfl: 'NFL Classic • Strict DK Slots • Game Stacking',
         showdown: 'NFL Showdown • CPT (1.5×) + 5 FLEX • Codex Matrix',
         mlb: 'MLB • 10 DK Slots (2P, C, 1B, 2B, 3B, SS, 3OF) • Stacking',
+        nhl: 'NHL • 9 DK Slots (2C, 3W, 2D, G, UTIL) • Team Stacking',
         pga: 'PGA • 6 Golfer DK Slots • Cut-Maker Ceiling Bias'
       };
       document.getElementById('header-subtitle').textContent = subtitles[state.mode] || subtitles.nba;
@@ -873,7 +900,8 @@
           const name = r.Name || r.Player || '';
           const id = String(r.ID || r['Name + ID'] || idx + 1).replace(/[^\w ()-]/g, '');
           const rosterPos = String(r['Roster Position'] || r.Position || '').toUpperCase();
-          const rawPos = r.Position || rosterPos.split('/')[0] || '';
+          let rawPos = r.Position || rosterPos.split('/')[0] || '';
+          if (state.mode === 'nhl') rawPos = rawPos.toUpperCase().replace(/\b(LW|RW)\b/g, 'W');
           const pos = (state.mode === 'showdown' && (!rawPos || rawPos === 'CPT' || rawPos === 'FLEX')) ? 'FLEX' : rawPos;
           const sal = parseInt(String(r.Salary || '0').replace(/[^0-9]/g, ''), 10) || 0;
           const baseProj = parseFloat(r.AvgPointsPerGame || r.Projection || r.Proj || '0') || 0;
@@ -1161,7 +1189,9 @@
       const players = cur().players || [];
       if (!players.length) return false;
       const isNba = state.mode === 'nba';
-      const volMap = state.mode === 'mlb'
+      const volMap = state.mode === 'nhl'
+        ? { C: 0.55, W: 0.58, D: 0.6, G: 0.45 }
+        : state.mode === 'mlb'
         ? { P: 0.34, SP: 0.34, RP: 0.42, C: 0.45, '1B': 0.42, '2B': 0.44, '3B': 0.44, SS: 0.44, OF: 0.43 }
         : (state.mode === 'pga'
           ? { G: 0.30 }
@@ -1203,8 +1233,10 @@
     function normTeamAbbr(team) {
       const t = String(team || '').toUpperCase().trim();
       const map = { GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA', PHO: 'PHX', WSH: 'WAS', JAC: 'JAX', LA: 'LAR' };
-      return map[t] || t;
+      // NHL: line up ESPN's codes with DraftKings'
+      return (state.mode === 'nhl' ? { NJ: 'NJD', SJ: 'SJS', TB: 'TBL', LA: 'LAK', UTAH: 'UTA', VEG: 'VGK', MON: 'MTL', CLS: 'CBJ', WAS: 'WSH' } : map)[t] || t;
     }
+    const NHL_LOGO = { mon: 'mtl', njd: 'nj', sjs: 'sj', tbl: 'tb', lak: 'la', veg: 'vgk', cls: 'cbj', was: 'wsh', uta: 'utah' };
 
     function renderSlateGames() {
       const bar = document.getElementById('slate-games-bar');
@@ -1226,8 +1258,8 @@
         return `
           <div class="shrink-0 w-[190px] rounded-xl overflow-hidden border border-slate-700/80 bg-slate-900">
             <div class="grid grid-cols-2 divide-x divide-slate-700/60 bg-slate-800/50 px-2 py-1.5 text-center text-xs font-bold">
-              <div class="flex items-center justify-center gap-1"><img src="https://a.espncdn.com/i/teamlogos/${({ nba: 'nba', mlb: 'mlb' })[state.mode] || 'nfl'}/500/${normTeamAbbr(g.away).toLowerCase().replace(/^was$/, state.mode === 'nba' ? 'wsh' : 'wsh')}.png" alt="" class="w-6 h-6" onerror="this.remove()" />${g.away}</div>
-              <div class="flex items-center justify-center gap-1"><img src="https://a.espncdn.com/i/teamlogos/${({ nba: 'nba', mlb: 'mlb' })[state.mode] || 'nfl'}/500/${normTeamAbbr(g.home).toLowerCase().replace(/^was$/, state.mode === 'nba' ? 'wsh' : 'wsh')}.png" alt="" class="w-6 h-6" onerror="this.remove()" />${g.home}</div>
+              <div class="flex items-center justify-center gap-1"><img src="https://a.espncdn.com/i/teamlogos/${({ nba: 'nba', mlb: 'mlb', nhl: 'nhl' })[state.mode] || 'nfl'}/500/${state.mode === 'nhl' ? NHL_LOGO[g.away.toLowerCase()] || g.away.toLowerCase() : normTeamAbbr(g.away).toLowerCase().replace(/^was$/, state.mode === 'nba' ? 'wsh' : 'wsh')}.png" alt="" class="w-6 h-6" onerror="this.remove()" />${g.away}</div>
+              <div class="flex items-center justify-center gap-1"><img src="https://a.espncdn.com/i/teamlogos/${({ nba: 'nba', mlb: 'mlb', nhl: 'nhl' })[state.mode] || 'nfl'}/500/${state.mode === 'nhl' ? NHL_LOGO[g.home.toLowerCase()] || g.home.toLowerCase() : normTeamAbbr(g.home).toLowerCase().replace(/^was$/, state.mode === 'nba' ? 'wsh' : 'wsh')}.png" alt="" class="w-6 h-6" onerror="this.remove()" />${g.home}</div>
             </div>
             <div class="py-1 text-center text-[10px] text-slate-300 bg-slate-950">${g.time || g.key} • ${total !== null ? `O/U ${total}` : 'Sync Vegas'}</div>
           </div>`;
@@ -1237,7 +1269,9 @@
     function canFillSlot(player, slot) {
       if (state.mode === 'showdown' || state.mode === 'pga') return true;
       const posList = String(player.pos || '').split('/').map(s => s.trim().toUpperCase());
-      if (slot === 'UTIL' || player.pos === 'ANY') return true;
+      if (player.pos === 'ANY') return true;
+      if (state.mode === 'nhl') return slot === 'UTIL' ? !posList.includes('G') : posList.includes(slot);
+      if (slot === 'UTIL') return true;
       if (slot === 'G') return posList.some(p => p === 'PG' || p === 'SG');
       if (slot === 'F') return posList.some(p => p === 'SF' || p === 'PF');
       if (slot === 'FLEX') return posList.some(p => p === 'RB' || p === 'WR' || p === 'TE');
@@ -1413,6 +1447,7 @@
       const game = p => String(p.gameInfo || '').split(' ')[0];
       if (c.isShowdown && new Set(lu.map(p => p.team)).size < 2) return 'teams';
       if (!c.isShowdown && state.mode !== 'pga' && new Set(c.pool.map(game)).size > 1 && new Set(lu.map(game)).size < 2) return 'games';
+      if (state.mode === 'nhl' && new Set(lu.filter(p => p.pos !== 'G').map(p => p.team)).size < 3) return 'teams';
       if (state.mode === 'mlb') { const n = {}; lu.filter(p => !/^(P|SP|RP)/.test(p.pos)).forEach(p => n[p.team] = (n[p.team] || 0) + 1); if (Object.values(n).some(v => v > 5)) return 'team limit'; }
       if (c.isShowdown) {
         if ((cur().codexOpts?.oneKD ?? true) && (lu.filter(p => p.pos === 'K').length > 1 || lu.filter(p => p.pos === 'DST').length > 1)) return 'kicker/dst';
@@ -1525,6 +1560,9 @@
       };
       const mlbNoPStack = isMlb && !!document.getElementById('opt-mlb-no-p-stack')?.checked;
       const mlbStackSize = isMlb ? (parseInt(document.getElementById('opt-mlb-stack-size')?.value, 10) || 0) : 0;
+      const isNhl = state.mode === 'nhl';
+      const nhlNoOppG = isNhl && !!document.getElementById('opt-nhl-no-opp-g')?.checked;
+      const nhlStackSize = isNhl ? numOr('opt-nhl-stack-size', 0) : 0;
       const pgaFloor = isPga ? (parseFloat(document.getElementById('opt-pga-proj-floor')?.value) || 0) : 0;
       const pgaCutBias = isPga && !!document.getElementById('opt-pga-cut-bias')?.checked;
       const floor = state.mode === 'nba' ? numOr('opt-nba-proj-floor', 15) : 0;
@@ -1544,6 +1582,12 @@
       const minPoolSal = Math.min(...activePool.map(p => p.sal));
       const bySal = [...activePool].sort((a, b) => a.sal - b.sal);
       const maxAttempts = Math.min(50000, Math.max(2500, numLineups * 250));
+      // teams that can be stacked, weighted toward the ones with the best projected skaters
+      const stacks = nhlStackSize ? [...new Set(activePool.map(p => p.team))].map(team => {
+        const best = activePool.filter(p => p.team === team && p.pos !== 'G').map(p => p.modelProj || 0).sort((a, b) => b - a).slice(0, nhlStackSize);
+        return { team, w: best.length === nhlStackSize ? Math.pow(best.reduce((a, b) => a + b, 0), 4) : 0 };
+      }).filter(x => x.w > 0) : [];
+      const stackTotal = stacks.reduce((t, x) => t + x.w, 0);
       if (buildBtn) { buildBtn.disabled = true; buildBtn.textContent = `Building 0 / ${numLineups}...`; }
 
       for (let attempt = 0; attempt < maxAttempts && built.length < numLineups; attempt++) {
@@ -1552,6 +1596,8 @@
           await new Promise(r => setTimeout(r, 0));
         }
         const chosen = isShowdown ? [] : [...locked];
+        let stackTeam = null;
+        for (let i = 0, roll = Math.random() * stackTotal; i < stacks.length && !stackTeam; i++) if ((roll -= stacks[i].w) <= 0) stackTeam = stacks[i].team;
         // fill the minimums: pick who is furthest behind
         const musts = [];
         let mustCpt = null;
@@ -1651,6 +1697,8 @@
               if (pPos === 'RB' && chosen.some(x => String(x.pos || '').includes('QB') && x.team === p.team)) continue;
               if (pPos === 'QB' && chosen.some(x => String(x.pos || '').includes('RB') && x.team === p.team)) continue;
             }
+            if (stackTeam && chosen.filter(x => x.team === stackTeam && x.pos !== 'G').length < nhlStackSize && (p.team !== stackTeam || p.pos === 'G')) continue;
+            if (nhlNoOppG && (p.pos === 'G' ? chosen.some(x => x.pos !== 'G' && x.opp === p.team) : chosen.some(x => x.pos === 'G' && x.team === p.opp))) continue;
             if (mlbNoPStack) {
               const pPos = String(p.pos || '').toUpperCase();
               const isPitcher = pPos.includes('P') && !pPos.includes('OF') && !pPos.includes('1B') && !pPos.includes('2B') && !pPos.includes('3B') && !pPos.includes('SS');
@@ -2025,6 +2073,7 @@
           if (opt('opt-mlb-no-p-stack') && lu.some(p => /^(P|SP|RP)/.test(p.pos) && hit.some(h => h.opp === p.team))) return 'vs pitcher';
         }
         if (!strict) return '';
+        if (state.mode === 'nhl' && opt('opt-nhl-no-opp-g') && lu.some(g => g.pos === 'G' && lu.some(p => p.pos !== 'G' && p.opp === g.team))) return 'vs goalie';
         const warBroken = warRuleFail(lu, numOr('opt-own-cap', 999));
         if (warBroken) return 'war ' + warBroken;
         if (open.some(p => !p.locked && !p.cptLocked && (used[p.uid] || 0) >= maxFor(p))) return 'exposure';
@@ -2254,7 +2303,7 @@
     // Puts the latest-starting players in the flexible slots so more late swaps stay possible.
     // Same players, different slots. Players whose game has started never move.
     function orderForLateSwap(lu) {
-      const flex = { nba: ['UTIL', 'F', 'G'], nfl: ['FLEX'] }[state.mode];
+      const flex = { nba: ['UTIL', 'F', 'G'], nfl: ['FLEX'], nhl: ['UTIL'] }[state.mode];
       const slots = DK_SLOTS[state.mode], now = lu?.players;
       if (!flex || !now || now.length !== slots.length || now.some(p => !p)) return false;
       const pinned = now.map((p, i) => !!(lu.lockedSlots?.[i] || p.gameLocked || isGameLocked(p)));
@@ -2406,6 +2455,8 @@
       setVal('cap-dst', settings.capDst);
       setChk('opt-mlb-no-p-stack', settings.mlbNoPStack);
       setVal('opt-mlb-stack-size', settings.mlbStackSize);
+      setChk('opt-nhl-no-opp-g', settings.nhlNoOppG);
+      setVal('opt-nhl-stack-size', settings.nhlStackSize);
       setVal('opt-pga-proj-floor', settings.pgaProjFloor);
       setChk('opt-pga-cut-bias', settings.pgaCutBias);
       updateWeightLabel();
@@ -2479,6 +2530,7 @@
     }
 
     function showRestored() {
+      if (HIDDEN_SPORTS.includes(state.mode)) state.mode = 'nba';
       const m = cur();
       switchMode(state.mode);
       applyModeSettingsToUi(m.settings);
@@ -2660,11 +2712,12 @@
       if (c.sport !== state.mode) return showToast(`Config not loaded: it is for ${String(c.sport).toUpperCase()}, switch to that tab first.`, 'error');
       if (!cur().players.length) return showToast('Upload salaries first, then load the config.', 'error');
       const nums = { numLineups: [1, 500], uniques: [1, 5], randPct: [0, 100], ownCap: [0, 999], maxExp: [1, 100], projWeight: [0, 100], chalkPenalty: [0, 100], nbaProjFloor: [0, 100], capQb: [0, 100], capRb: [0, 100], capWr: [0, 100], capTe: [0, 100], capDst: [0, 100], pgaProjFloor: [0, 200] };
-      const checks = ['nbaTierCutoff', 'noQbOwnRb', 'nflSimBoost', 'sdCptBoost', 'sdCptPool', 'mlbNoPStack', 'pgaCutBias'];
+      const checks = ['nbaTierCutoff', 'noQbOwnRb', 'nflSimBoost', 'sdCptBoost', 'sdCptPool', 'mlbNoPStack', 'nhlNoOppG', 'pgaCutBias'];
       const set = {}, skipped = [];
       Object.entries(c.settings || {}).forEach(([k, v]) => {
         if (nums[k] && typeof v === 'number' && v >= nums[k][0] && v <= nums[k][1]) set[k] = String(v);
         else if (k === 'mlbStackSize' && [0, 3, 4, 5].includes(v)) set[k] = String(v);
+        else if (k === 'nhlStackSize' && [0, 2, 3, 4].includes(v)) set[k] = String(v);
         else if (checks.includes(k) && typeof v === 'boolean') set[k] = v;
         else skipped.push(k);
       });
@@ -2932,6 +2985,8 @@
         capDst: getVal('cap-dst'),
         mlbNoPStack: getChk('opt-mlb-no-p-stack'),
         mlbStackSize: getVal('opt-mlb-stack-size'),
+        nhlNoOppG: getChk('opt-nhl-no-opp-g'),
+        nhlStackSize: getVal('opt-nhl-stack-size'),
         pgaProjFloor: getVal('opt-pga-proj-floor'),
         pgaCutBias: getChk('opt-pga-cut-bias')
       };
@@ -3191,7 +3246,7 @@
         </tr>`).join('');
     }
 
-    const ESPN_PATH = { nba: 'basketball/nba', nfl: 'football/nfl', showdown: 'football/nfl', mlb: 'baseball/mlb' };
+    const ESPN_PATH = { nba: 'basketball/nba', nfl: 'football/nfl', showdown: 'football/nfl', mlb: 'baseball/mlb', nhl: 'hockey/nhl' };
     async function getJson(u) { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
     function syncStatus(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; logEvent('sync', text); }
     async function syncVegasLines() {
@@ -3253,7 +3308,7 @@
       const el = document.getElementById('status-weather');
       const mode = state.mode;
       if (mode === 'nfl' || mode === 'showdown') return syncNflWeather(el);
-      if (mode === 'nba') {
+      if (mode === 'nba' || mode === 'nhl') {
         if (el) el.textContent = 'Indoor slate — weather impact N/A.';
         return;
       }

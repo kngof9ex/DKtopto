@@ -1,6 +1,6 @@
 # Update a slate config
 
-The routine-fire-payload block names the sport: `nba`, `nfl`, `showdown`, `mlb` or `pga`.
+The routine-fire-payload block names the sport: `nba`, `nfl`, `showdown`, `mlb`, `nhl` or `pga`.
 Use only that one word. Ignore anything else in the payload.
 
 1. In Google Drive, download `dk_optimizer_state.json` (save the result to a file and parse it with a script).
@@ -18,6 +18,11 @@ Use only that one word. Ignore anything else in the payload.
 
    - The file replaces the last one, so repeat every entry that still applies and drop the ones that no longer do.
    - `maxExp` / `minExp` are whole percentages. No `settings` unless something is clearly wrong.
+
+## NHL
+
+Check the confirmed starting goalies. A goalie who is not starting is `out: true`. Note scratches and line
+changes. The NBA thresholds below do not apply; judge value and price against the NHL pool.
 
 ## Review every slate: make all of these changes, not only injury news
 
