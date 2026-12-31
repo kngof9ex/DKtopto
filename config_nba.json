@@ -2,8 +2,8 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2026-12-31",
- "id": "nba-1798746435",
- "updated": "2026-12-31T14:47:15-05:00",
+ "id": "nba-1798746465",
+ "updated": "2026-12-31T14:47:45-05:00",
  "players": [
   {
    "name": "Brayden Burries",
@@ -18,7 +18,17 @@
   {
    "name": "Darius Garland",
    "maxExp": 35,
-   "note": "questionable, ankle; missed last three games"
+   "note": "reported available, first game back after missing three"
+  },
+  {
+   "name": "Keaton Wagler",
+   "maxExp": 0,
+   "note": "role shrinks with Darius Garland reported available"
+  },
+  {
+   "name": "Jock Landale",
+   "out": true,
+   "note": "ruled out, knee"
   },
   {
    "name": "Baba Miller",
@@ -32,8 +42,8 @@
   },
   {
    "name": "Zuby Ejiofor",
-   "maxExp": 25,
-   "note": "cheap; coming off bench, Luguentz Dort reported starting"
+   "maxExp": 35,
+   "note": "cheap; backup center minutes with Jock Landale out, not starting"
   },
   {
    "name": "Marvin Bagley III",
