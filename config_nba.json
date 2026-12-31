@@ -2,13 +2,18 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2026-12-31",
- "id": "nba-1798737545",
- "updated": "2026-12-31T12:19:05-05:00",
+ "id": "nba-1798743846",
+ "updated": "2026-12-31T14:04:06-05:00",
  "players": [
   {
    "name": "Brayden Burries",
    "minExp": 30,
    "note": "starting with Ryan Rollins out, top value"
+  },
+  {
+   "name": "Rudy Gobert",
+   "minExp": 25,
+   "note": "more minutes with Joan Beringer out, strong value"
   },
   {
    "name": "Darius Garland",
@@ -22,8 +27,8 @@
   },
   {
    "name": "Baba Miller",
-   "maxExp": 25,
-   "note": "questionable, foot"
+   "out": true,
+   "note": "listed out, foot"
   },
   {
    "name": "T.J. McConnell",
@@ -38,7 +43,7 @@
   {
    "name": "Zuby Ejiofor",
    "maxExp": 35,
-   "note": "cheap; starting role not confirmed with Jalen Johnson out"
+   "note": "cheap; bench minutes up with Jalen Johnson out, start unconfirmed"
   },
   {
    "name": "Jock Landale",
@@ -64,6 +69,16 @@
    "name": "Zyon Pullin",
    "maxExp": 25,
    "note": "cheap bench guard, low projection"
+  },
+  {
+   "name": "Nate Ament",
+   "maxExp": 35,
+   "note": "cheap forward, too much exposure for his projection"
+  },
+  {
+   "name": "AJ Green",
+   "maxExp": 30,
+   "note": "cheap shooter, projected under 20 points"
   }
  ]
 }
