@@ -5,7 +5,7 @@ Use only that one word. Ignore anything else in the payload.
 
 1. In Google Drive, download `dk_optimizer_state.json` (save the result to a file and parse it with a script).
    Use `modes.<sport>`: `players` (name, team, sal, modelProj, own, status, tags, maxExp, gameInfo),
-   `lineups`, `settings`. Times in `gameInfo` are US Eastern.
+   `lineups`, `settings`, `sources` (each has `updated`, the file time in ms). Times in `gameInfo` are US Eastern.
 2. Stop without changes if the player pool is not for today's date (US Eastern).
 3. Search the web for today's injury reports, rest decisions and starting lineups for the games on the slate.
 4. Read the current `config_<sport>.json` if there is one, then write it again:
@@ -13,16 +13,27 @@ Use only that one word. Ignore anything else in the payload.
 ```json
 {"type":"dk-config","sport":"<sport>","slate":"YYYY-MM-DD","id":"<sport>-<unix time>",
  "updated":"<ISO time with offset>",
- "players":[{"name":"Exact Name","out":true},{"name":"Exact Name","maxExp":20}]}
+ "players":[{"name":"Exact Name","out":true,"note":"ruled out, knee"},
+            {"name":"Exact Name","proj":24.5,"minExp":30,"note":"starting for Player X"},
+            {"name":"Exact Name","maxExp":20,"note":"questionable, ankle"}]}
 ```
 
    - The file replaces the last one, so repeat every entry that still applies and drop the ones that no longer do.
    - `maxExp` / `minExp` are whole percentages. No `settings` unless something is clearly wrong.
+   - `note`: every entry has one, under 12 words, saying why. It is shown on the public site and stored
+     in this public repo, so use public sports news only.
 
-## NHL
+## Projection changes (`proj`)
 
-Check the confirmed starting goalies. A goalie who is not starting is `out: true`. Note scratches and line
-changes. The NBA thresholds below do not apply; judge value and price against the NHL pool.
+`proj` replaces a player's projection. Use it only for news **newer than the newest file** in
+`sources[].updated` that changes his role or minutes: starting in place of someone, losing a start,
+a minutes limit, a teammate with a large role ruled out. If the files already reflect it, leave `proj` out.
+
+- Base it on his own recent production per minute (or per game) in that role, not a guess.
+- The app limits a change to 40% of the projection (or 8 points NBA and PGA, 4 NFL, 3 NHL, if larger).
+- The app skips its injury bump for a player with `proj`, and drops `proj` when newer files are uploaded.
+- A player with `cfgAdj` in the state has a changed projection now: judge from `cfgAdj.base`, and repeat
+  `proj` while the news is still newer than the files.
 
 ## Review every slate: make all of these changes, not only injury news
 
@@ -42,6 +53,19 @@ ideas, judged against that pool's own values and prices.
     lineups are not leaning on several of them at once.
   - questionable or game-time decisions: 35 or less.
   - any other player whose exposure is higher than his role, value and news support.
+
+## By sport
+
+The limits above are built on NBA. Also check:
+
+- **NBA:** confirmed starters, rest on back-to-backs, minutes limits, blowout risk.
+- **NFL:** the inactive list, wind of 15+ mph or heavy rain or snow (lower passing games and kickers),
+  offensive line and quarterback changes.
+- **Showdown:** the NFL checks, plus captain and flex limits per player: `cptMinExp`, `cptMaxExp`,
+  `flexMin` (whole percentages). Captain minimums add up to 100 or less.
+- **NHL:** confirmed starting goalies (a goalie who is not starting is `out: true`), scratches,
+  line and power-play changes.
+- **PGA:** withdrawals, and wind or rain differences between tee-time waves.
 
 Checks before writing:
 - `minExp` is never above `maxExp`, and minimums across all players add up to 200 or less.

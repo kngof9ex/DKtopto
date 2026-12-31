@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.9.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.10.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.9.0';
+    const APP_VERSION = '2.10.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -1019,7 +1019,7 @@
               <button ${lockedByTime ? 'disabled' : `onclick="toggleOut('${p.uid}')"`} class="px-1 py-0.5 rounded text-[10px] font-bold ${p.manualOut ? 'bg-red-600 text-white' : 'bg-slate-800 text-slate-400'}">OUT</button>
             </td>
             ${cptCell}
-            <td class="py-1 px-2 text-white font-medium whitespace-nowrap">${p.name}${statusBadge}${lockBadge}${(p.tags || []).filter(t => /^(GAP|WIND|B2B|HOT|COLD)/.test(t)).map(t => `<span class="ml-1 text-[10px] font-bold text-amber-400" title="${({ GAP: 'Your projection files disagree', WIND: 'Wind 15+ mph', B2B: 'Team played the previous day', HOT: 'Last 5 well above season average', COLD: 'Last 5 well below season average' })[t.split(' ')[0]]}">${t}</span>`).join('')}</td>
+            <td class="py-1 px-2 text-white font-medium whitespace-nowrap">${p.name}${p.cfgAdj && p.cfgAdj.set !== undefined ? `<span class="ml-1 text-[10px] font-bold text-sky-300" title="Projection changed by the config">CFG ${p.cfgAdj.set >= p.cfgAdj.base ? '+' : ''}${(p.cfgAdj.set - p.cfgAdj.base).toFixed(1)}</span>` : ''}${statusBadge}${lockBadge}${(p.tags || []).filter(t => /^(GAP|WIND|B2B|HOT|COLD)/.test(t)).map(t => `<span class="ml-1 text-[10px] font-bold text-amber-400" title="${({ GAP: 'Your projection files disagree', WIND: 'Wind 15+ mph', B2B: 'Team played the previous day', HOT: 'Last 5 well above season average', COLD: 'Last 5 well below season average' })[t.split(' ')[0]]}">${t}</span>`).join('')}${p.cfgNote ? `<div class="text-[10px] font-normal text-sky-300 max-w-[240px] truncate" title="${p.cfgNote}">${p.cfgNote}</div>` : ''}</td>
             <td class="py-1 px-1.5 text-slate-300">${p.pos}</td>
             <td class="py-1 px-1.5 text-slate-400">${p.team}</td>
             <td class="py-1 px-1.5 text-right font-mono text-slate-300">$${p.sal.toLocaleString()}</td>
@@ -1122,6 +1122,28 @@
       return f;
     }
 
+    // Projection changes from a config (news newer than the projection files), limited in size
+    const CFG_ADJ_FLOOR = { nba: 8, pga: 8, nfl: 4, showdown: 4, nhl: 3, mlb: 3 };
+    function cfgLimit(base) { return Math.max(CFG_ADJ_FLOOR[state.mode] || 4, 0.4 * base); }
+    function dropCfgAdj(p) {
+      const a = p.cfgAdj; if (!a) return;
+      if (p.modelProj === a.set) { p.modelProj = a.base; p.ceil = a.ceil; }
+      delete p.cfgAdj;
+    }
+    function applyCfgAdj() {
+      const newest = Math.max(0, ...(cur().sources || []).map(x => x.updated || 0));
+      (cur().players || []).forEach(p => {
+        const a = p.cfgAdj; if (!a) return;
+        if (newest > a.at) return dropCfgAdj(p);   // newer files already reflect the news
+        if (isPlayerOut(p) || p.manualProj) return;
+        if (p.modelProj !== a.set) { a.base = p.modelProj || 0; a.ceil = p.ceil || 0; }
+        const lim = cfgLimit(a.base);
+        a.set = +Math.max(0, Math.max(a.base - lim, Math.min(a.base + lim, a.target))).toFixed(2);
+        p.modelProj = a.set;
+        p.ceil = +(a.base > 0 ? a.ceil * a.set / a.base : a.set * 1.25).toFixed(2);
+      });
+    }
+
     function applyLabModelToPool() {
       const players = cur().players || [];
       const active = (cur().sources || []).filter(s => s.enabled && s.weight > 0);
@@ -1159,7 +1181,7 @@
         }
         if (oW > 0) p.own = +(oSum / oW).toFixed(1);
       });
-      applyPlayersCsv(); flagGaps(); flagForm(); renderPool();
+      applyPlayersCsv(); applyCfgAdj(); flagGaps(); flagForm(); renderPool();
       const hit = players.filter(p => active.some(s => s.data[normName(p.name)]));
       const changed = players.filter(p => Math.abs((p.modelProj || 0) - (before.get(p.uid) || 0)) >= 0.1).length;
       showToast(`Blend: ${hit.length}/${players.length} players matched, ${changed} projections changed, ${players.filter(p => p.own > 0).length} with Own%.`, hit.length ? 'success' : 'error');
@@ -1173,7 +1195,7 @@
       if (!outTeams.size) { showToast('No OUT/excluded starters (≥$7,000) found to bump teammates.', 'info'); return; }
       let bumped = 0;
       players.forEach(p => {
-        if (!p.excluded && !isPlayerOut(p) && outTeams.has(p.team) && !(p.tags || []).includes('BUMP+')) {
+        if (!p.excluded && !isPlayerOut(p) && !p.cfgAdj && outTeams.has(p.team) && !(p.tags || []).includes('BUMP+')) {
           p.modelProj = +(p.modelProj * (1 + pct)).toFixed(2);
           p.ceil = +(p.ceil * (1 + pct)).toFixed(2);
           p.tags = p.tags || [];
@@ -2725,7 +2747,10 @@
       applyModeSettingsToUi(set);
       const byName = new Map(cur().players.map(p => [normName(p.name), p]));
       const pctOk = v => typeof v === 'number' && v >= 0 && v <= 100;
-      let done = 0; const missing = [];
+      let done = 0, limited = 0; const missing = [];
+      // the file replaces the last one, so earlier changes and reasons come off first
+      cur().players.forEach(p => { dropCfgAdj(p); delete p.cfgNote; });
+      const at = Date.parse(c.updated) || Date.now();
       (c.players || []).forEach(x => {
         const p = byName.get(normName(String(x.name || '')));
         if (!p) return missing.push(x.name);
@@ -2740,10 +2765,15 @@
           if (Object.keys(sd).length) { p.cfg = { ...p.cfg, ...sd }; Object.assign(p, sd); }
         }
         if (x.out === true && !isPlayerOut(p)) toggleOut(p.uid);
+        if (x.note) p.cfgNote = String(x.note).replace(/[<>"'&`]/g, '').slice(0, 120);
+        if (typeof x.proj === 'number' && x.proj >= 0 && x.proj <= 200) {
+          p.cfgAdj = { target: x.proj, at, base: p.modelProj || 0, ceil: p.ceil || 0 };
+          if (Math.abs(x.proj - (p.modelProj || 0)) > cfgLimit(p.modelProj || 0)) limited++;
+        }
         done++;
       });
-      renderPool(); saveLocal(); refreshUi();
-      showToast(`Config loaded: ${Object.keys(set).length} settings, ${done} players.` + (missing.length ? ` Not found: ${missing.join(', ')}.` : '') + (skipped.length ? ` Skipped: ${skipped.join(', ')}.` : '') + ' Click Build Lineups.', 'success');
+      applyCfgAdj(); renderPool(); saveLocal(); refreshUi();
+      showToast(`Config loaded: ${Object.keys(set).length} settings, ${done} players.` + (missing.length ? ` Not found: ${missing.join(', ')}.` : '') + (skipped.length ? ` Skipped: ${skipped.join(', ')}.` : '') + (limited ? ` ${limited} projection change(s) cut to the size limit.` : '') + ' Click Build Lineups.', 'success');
     }
 
     function copyForClaude() {
@@ -3875,7 +3905,7 @@
         loadConfig(text);
         cur().autoInfo = {
           id: c.id, updated: c.updated, built: lineupSig(),
-          text: (c.players || []).map(x => [x.name, x.out === true ? 'out' : x.out === false ? 'back in' : '', x.maxExp != null ? `max ${x.maxExp}%` : '', x.minExp ? `min ${x.minExp}%` : ''].filter(Boolean).join(' ')).join(' · ')
+          text: (c.players || []).map(x => [x.name, x.out === true ? 'out' : x.out === false ? 'back in' : '', typeof x.proj === 'number' ? `proj ${x.proj}` : '', x.maxExp != null ? `max ${x.maxExp}%` : '', x.minExp ? `min ${x.minExp}%` : ''].filter(Boolean).join(' ') + (x.note ? ` (${String(x.note).slice(0, 120)})` : '')).join('\n')
         };
         showAutoConfig();
         scheduleAutoSave();
