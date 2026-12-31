@@ -2,13 +2,13 @@
  "type": "dk-config",
  "sport": "nhl",
  "slate": "2026-12-31",
- "id": "nhl-1798735998",
- "updated": "2026-12-31T11:53:18-05:00",
+ "id": "nhl-1798741699",
+ "updated": "2026-12-31T13:28:19-05:00",
  "players": [
   {
    "name": "Jet Greaves",
    "out": true,
-   "note": "not starting, Cam Talbot slated to start"
+   "note": "not starting, Cam Talbot expected in net"
   },
   {
    "name": "Logan Thompson",
@@ -47,8 +47,8 @@
   },
   {
    "name": "Stuart Skinner",
-   "maxExp": 20,
-   "note": "expected starter but unconfirmed, Nico Daws back from injury"
+   "maxExp": 35,
+   "note": "expected road starter, not confirmed"
   },
   {
    "name": "Nico Daws",
@@ -57,8 +57,8 @@
   },
   {
    "name": "Joonas Korpisalo",
-   "maxExp": 20,
-   "note": "unconfirmed, several previews project Dylan Garand"
+   "maxExp": 35,
+   "note": "reported starter, some previews still list Dylan Garand"
   },
   {
    "name": "Carter Hart",
@@ -67,8 +67,8 @@
   },
   {
    "name": "Arturs Silovs",
-   "maxExp": 20,
-   "note": "unconfirmed, sharing starts with Sergei Murashov"
+   "maxExp": 30,
+   "note": "expected road starter, Penguins announcement not seen"
   },
   {
    "name": "Linus Ullmark",
@@ -94,6 +94,46 @@
    "name": "Ridly Greig",
    "maxExp": 35,
    "note": "cheap depth center, limit exposure"
+  },
+  {
+   "name": "Jake Oettinger",
+   "out": true,
+   "note": "resting, Casey DeSmith reported as starter"
+  },
+  {
+   "name": "Pyotr Kochetkov",
+   "maxExp": 35,
+   "note": "likely starter, not confirmed"
+  },
+  {
+   "name": "Michal Postava",
+   "maxExp": 35,
+   "note": "expected starter, not confirmed"
+  },
+  {
+   "name": "John Carlson",
+   "maxExp": 40,
+   "note": "strong value, but projection sources far apart"
+  },
+  {
+   "name": "David Perron",
+   "maxExp": 10,
+   "note": "cheap depth wing, Tyler Seguin returning may cost his spot"
+  },
+  {
+   "name": "Ryan McLeod",
+   "maxExp": 25,
+   "note": "cheap depth forward, limit exposure"
+  },
+  {
+   "name": "Kailer Yamamoto",
+   "maxExp": 25,
+   "note": "cheap depth forward, limit exposure"
+  },
+  {
+   "name": "Marcus Pettersson",
+   "maxExp": 25,
+   "note": "cheap defenseman, limit exposure"
   }
  ]
 }
