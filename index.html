@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.12.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.12.1</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.12.0';
+    const APP_VERSION = '2.12.1';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -2917,28 +2917,26 @@
       return d.toDateString() === new Date().toDateString() ? 'updated ' + time : `updated ${d.getMonth() + 1}/${d.getDate()} ${time}`;
     }
 
-    // One line per projection file: the time the site says it last updated (typed in) and when the file was uploaded.
+    // One line per projection file: the time the site says it last updated and when the file was downloaded.
+    // The site time is shown as text. The scheduled update fills it through the off-screen input, since the CSVs don't carry it.
     // A new upload replaces the source, so an old site time never carries over to a new file.
     function renderProjTimes(box, m) {
-      if (!box || box.contains(document.activeElement)) return;
+      if (!box) return;
       const list = (m.sources || []).filter(x => x.sourceType !== 'props');
       const sig = JSON.stringify([state.mode, new Date().toDateString(), list.map(x => [x.name, x.sourceType, x.updated, x.siteTime || ''])]);
-      if (box.dataset.sig === sig) return;
+      if (box.dataset.sig === sig || box.contains(document.activeElement)) return;
       box.dataset.sig = sig;
       box.replaceChildren(...list.map(x => {
         const label = { players: 'DFS Army', dff: 'DFF' }[x.sourceType] || x.name;
-        const row = document.createElement('div'), input = document.createElement('input'), after = document.createElement('span');
-        row.className = 'flex flex-wrap items-center gap-1';
-        const before = document.createElement('span');
-        before.textContent = label + ' site:';
-        input.type = 'text'; input.maxLength = 30; input.value = x.siteTime || ''; input.placeholder = 'not entered';
+        const row = document.createElement('div'), text = document.createElement('span'), input = document.createElement('input');
+        const show = () => { text.textContent = label + ': ' + (x.siteTime ? `site ${x.siteTime} · ` : '') + 'file ' + projTime(x.updated).replace('updated ', 'from '); };
+        input.type = 'text'; input.maxLength = 30; input.value = x.siteTime || ''; input.tabIndex = -1;
         input.id = 'site-time-' + (x.sourceType || 'other');
         input.setAttribute('aria-label', label + ' site update time');
-        input.className = 'w-20 bg-slate-950 border border-slate-800 rounded px-1 text-[10px] text-white font-mono';
-        input.oninput = () => { x.siteTime = input.value.trim(); };
-        input.onchange = scheduleCloudSave;
-        after.textContent = '· file ' + projTime(x.updated).replace('updated ', 'from ');
-        row.append(before, input, after);
+        input.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);';
+        input.oninput = input.onchange = () => { x.siteTime = input.value.trim(); show(); scheduleCloudSave(); };
+        show();
+        row.append(text, input);
         return row;
       }));
     }
