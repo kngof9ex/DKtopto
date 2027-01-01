@@ -1,34 +1,24 @@
 {
  "type": "dk-config",
  "sport": "nba",
- "slate": "2026-12-31",
- "id": "nba-1798746465",
- "updated": "2026-12-31T14:47:45-05:00",
+ "slate": "2027-01-01",
+ "id": "nba-1798820449",
+ "updated": "2027-01-01T11:20:49-05:00",
  "players": [
   {
-   "name": "Brayden Burries",
-   "minExp": 30,
-   "note": "starting with Ryan Rollins out, top value"
-  },
-  {
-   "name": "Rudy Gobert",
-   "minExp": 25,
-   "note": "more minutes with Joan Beringer out, strong value"
-  },
-  {
-   "name": "Darius Garland",
-   "maxExp": 35,
-   "note": "reported available, first game back after missing three"
-  },
-  {
-   "name": "Keaton Wagler",
-   "maxExp": 0,
-   "note": "role shrinks with Darius Garland reported available"
-  },
-  {
-   "name": "Jock Landale",
+   "name": "Cooper Flagg",
    "out": true,
-   "note": "ruled out, knee"
+   "note": "doubtful, right arm bruise"
+  },
+  {
+   "name": "Daniel Gafford",
+   "out": true,
+   "note": "doubtful, left knee sprain"
+  },
+  {
+   "name": "Caleb Martin",
+   "out": true,
+   "note": "doubtful, left ankle bruise"
   },
   {
    "name": "Baba Miller",
@@ -36,44 +26,156 @@
    "note": "listed out, foot"
   },
   {
-   "name": "Donte DiVincenzo",
+   "name": "Naji Marshall",
+   "proj": 25.5,
+   "minExp": 25,
+   "note": "bigger role with Cooper Flagg doubtful, strong value"
+  },
+  {
+   "name": "Santi Aldama",
+   "proj": 24.5,
+   "note": "more minutes with Flagg, Gafford and Washington sidelined"
+  },
+  {
+   "name": "Zaccharie Risacher",
+   "proj": 25,
+   "note": "more minutes with Cooper Flagg and Caleb Martin doubtful"
+  },
+  {
+   "name": "Morez Johnson",
+   "proj": 26,
+   "note": "more minutes inside with Daniel Gafford doubtful"
+  },
+  {
+   "name": "Max Christie",
+   "proj": 18,
+   "maxExp": 15,
+   "note": "more minutes with Flagg and Martin doubtful, start not confirmed"
+  },
+  {
+   "name": "Brayden Burries",
+   "minExp": 30,
+   "note": "starting with Ryan Rollins out, top value, 37 minutes Thursday"
+  },
+  {
+   "name": "Kel'el Ware",
+   "minExp": 25,
+   "note": "big minutes with Myles Turner out, strong value"
+  },
+  {
+   "name": "Jayson Tatum",
    "maxExp": 35,
-   "note": "recently back from Achilles tear, playing 21 to 24 minutes"
+   "note": "questionable, rest"
   },
   {
-   "name": "Zuby Ejiofor",
+   "name": "Mitchell Robinson",
+   "maxExp": 15,
+   "note": "questionable, rest; cheap backup center"
+  },
+  {
+   "name": "Immanuel Quickley",
    "maxExp": 35,
-   "note": "cheap; backup center minutes with Jock Landale out, not starting"
+   "note": "questionable, right finger sprain"
   },
   {
-   "name": "Marvin Bagley III",
-   "maxExp": 25,
-   "note": "cheap bench big behind Nikola Jokic"
-  },
-  {
-   "name": "Craig Porter Jr.",
-   "maxExp": 25,
-   "note": "cheap bench guard, limited role"
-  },
-  {
-   "name": "Meleek Thomas",
-   "maxExp": 25,
-   "note": "cheap bench guard, recent scoring down"
-  },
-  {
-   "name": "Zyon Pullin",
-   "maxExp": 25,
-   "note": "cheap bench guard, low projection"
-  },
-  {
-   "name": "Nate Ament",
+   "name": "Jakob Poeltl",
    "maxExp": 35,
-   "note": "cheap projected starter, too much exposure for his projection"
+   "note": "questionable, rib bruise"
+  },
+  {
+   "name": "VJ Edgecombe",
+   "maxExp": 35,
+   "note": "questionable, lower back bruise"
+  },
+  {
+   "name": "Tari Eason",
+   "maxExp": 35,
+   "note": "questionable, left thigh"
+  },
+  {
+   "name": "Darius Garland",
+   "maxExp": 35,
+   "note": "reported questionable, ankle, second night of back-to-back"
+  },
+  {
+   "name": "Brandon Ingram",
+   "maxExp": 35,
+   "note": "reported questionable, back-to-back; 24 minutes Thursday"
+  },
+  {
+   "name": "Aaron Gordon",
+   "maxExp": 35,
+   "note": "back-to-back rest risk, 21 minutes Thursday"
+  },
+  {
+   "name": "Brook Lopez",
+   "maxExp": 25,
+   "note": "18 minutes Thursday, second night of back-to-back"
+  },
+  {
+   "name": "Keaton Wagler",
+   "maxExp": 10,
+   "note": "reported shoulder soreness, smaller role if Darius Garland plays"
   },
   {
    "name": "AJ Green",
    "maxExp": 30,
    "note": "cheap shooter, projected under 20 points"
+  },
+  {
+   "name": "Nate Ament",
+   "maxExp": 20,
+   "note": "cheap, 26 minutes Thursday, start not confirmed"
+  },
+  {
+   "name": "Pete Nance",
+   "maxExp": 10,
+   "note": "cheap bench big, low projection"
+  },
+  {
+   "name": "Cam Thomas",
+   "maxExp": 10,
+   "note": "cheap bench guard, 12 minutes last game"
+  },
+  {
+   "name": "Isaiah Collier",
+   "maxExp": 10,
+   "note": "cheap bench guard, limited role"
+  },
+  {
+   "name": "Sam Hauser",
+   "maxExp": 15,
+   "note": "cheap bench shooter, low projection"
+  },
+  {
+   "name": "Ronald Holland II",
+   "maxExp": 15,
+   "note": "cheap bench forward, low projection"
+  },
+  {
+   "name": "Yanic Konan Niederhauser",
+   "maxExp": 10,
+   "note": "cheap bench center, low projection"
+  },
+  {
+   "name": "Anfernee Simons",
+   "maxExp": 10,
+   "note": "cheap bench guard, low projection"
+  },
+  {
+   "name": "Dean Wade",
+   "maxExp": 15,
+   "note": "cheap forward, low projection"
+  },
+  {
+   "name": "Walter Clayton Jr.",
+   "maxExp": 10,
+   "note": "cheap bench guard, 9 minutes last game"
+  },
+  {
+   "name": "Kentavious Caldwell-Pope",
+   "maxExp": 10,
+   "note": "questionable, toe sprain; low projection"
   }
  ]
 }
