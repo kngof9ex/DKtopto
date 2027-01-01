@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.15.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.16.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.15.0';
+    const APP_VERSION = '2.16.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -2373,18 +2373,28 @@
       return true;
     }
 
+    // Primary: GPPs of $1 and up, plus any mini-MAX. Secondary: satellites, qualifiers, winner take all and anything under $1.
+    function isPrimaryContest(e) {
+      const name = String(e['Contest Name'] || '');
+      if (/satellite|qualifier|winner[ -]?takes?[ -]?all|\bWTA\b/i.test(name)) return false;
+      if (/mini[ -]?max/i.test(name)) return true;
+      const fee = parseFloat(String(e['Entry Fee'] || '').replace(/[^0-9.]/g, ''));
+      return !(fee < 1);
+    }
+
     // Deals the built lineups across contests at random while keeping each contest's captain mix close to the
     // overall one (NHL groups by goalie, other sports by the highest-salary player). Total exposure is unchanged.
-    // A single-entry contest gets the highest projected lineup.
+    // A primary single-entry contest gets the highest projected lineup. Primary and secondary are each balanced.
     function dealLineups(rows, lineups) {
       const cleanId = v => String(v || '').replace(/[^0-9]/g, '');
-      const contests = new Map();
+      const contests = new Map(), primary = new Set();
       rows.forEach(e => {
         const eid = cleanId(e['Entry ID'] || e['EntryID']);
         if (!eid) return;
         const c = cleanId(e['Contest ID']);
         if (!contests.has(c)) contests.set(c, []);
         contests.get(c).push(eid);
+        if (isPrimaryContest(e)) primary.add(eid);
       });
       const total = [...contests.values()].reduce((s, a) => s + a.length, 0);
       const pool = Array.from({ length: total }, (_, i) => lineups[i % lineups.length]);
@@ -2392,11 +2402,12 @@
       const byId = {};
       let rest = [...contests.values()];
       if (contests.size > 1) {
-        rest.filter(ids => ids.length === 1).forEach(([eid]) => {
+        const topPicks = rest.filter(ids => ids.length === 1 && primary.has(ids[0]));
+        topPicks.forEach(([eid]) => {
           const best = pool.reduce((b, l, i) => l.proj > pool[b].proj ? i : b, 0);
           byId[eid] = pool.splice(best, 1)[0];
         });
-        rest = rest.filter(ids => ids.length > 1);
+        rest = rest.filter(ids => !topPicks.includes(ids));
       }
       const keyOf = l => {
         if (state.mode === 'showdown') return l.players[0]?.uid;
@@ -2406,9 +2417,14 @@
       const groups = new Map();
       shuffle(pool).forEach(l => { const k = keyOf(l); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); });
       const ordered = shuffle([...groups.values()]).flat();
-      // every contest's seats are spread evenly along the ordered list
+      // each contest's seats are spread evenly within its group, and the two groups evenly along the ordered list
       const seats = [];
-      rest.forEach(ids => { const offset = Math.random(); shuffle(ids.slice()).forEach((eid, k) => seats.push({ eid, at: (k + offset) / ids.length })); });
+      [true, false].forEach(isPrimary => {
+        const group = [];
+        rest.filter(ids => primary.has(ids[0]) === isPrimary).forEach(ids => { const offset = Math.random(); shuffle(ids.slice()).forEach((eid, k) => group.push({ eid, at: (k + offset) / ids.length })); });
+        const offset = Math.random();
+        shuffle(group).sort((a, b) => a.at - b.at).forEach((seat, k) => seats.push({ eid: seat.eid, at: (k + offset) / group.length }));
+      });
       seats.sort((a, b) => a.at - b.at).forEach((seat, i) => { byId[seat.eid] = ordered[i]; });
       return byId;
     }
