@@ -2,9 +2,24 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2027-01-01",
- "id": "nba-1798823167",
- "updated": "2027-01-01T12:06:07-05:00",
+ "id": "nba-1798833346",
+ "updated": "2027-01-01T14:55:46-05:00",
  "players": [
+  {
+   "name": "Jayson Tatum",
+   "out": true,
+   "note": "ruled out, rest"
+  },
+  {
+   "name": "Mitchell Robinson",
+   "out": true,
+   "note": "ruled out, rest"
+  },
+  {
+   "name": "Darius Garland",
+   "out": true,
+   "note": "ruled out, left ankle"
+  },
   {
    "name": "Cooper Flagg",
    "out": true,
@@ -23,54 +38,52 @@
   {
    "name": "Baba Miller",
    "out": true,
-   "note": "foot; reports differ, questionable or out"
+   "note": "listed out; reports differ on the reason"
   },
   {
    "name": "Naji Marshall",
-   "proj": 25.5,
-   "minExp": 25,
-   "note": "bigger role with Cooper Flagg doubtful, strong value"
+   "minExp": 30,
+   "note": "bigger role with Cooper Flagg doubtful, top value on slate"
   },
   {
    "name": "Santi Aldama",
-   "proj": 24.5,
-   "note": "more minutes with Flagg, Gafford and Washington sidelined"
+   "minExp": 30,
+   "note": "more minutes with Flagg, Gafford and Washington sidelined, top value"
   },
   {
-   "name": "Zaccharie Risacher",
-   "proj": 25,
-   "note": "more minutes with Cooper Flagg and Caleb Martin doubtful"
+   "name": "Derrick White",
+   "minExp": 25,
+   "note": "more usage with Jayson Tatum out, strong value"
+  },
+  {
+   "name": "Neemias Queta",
+   "minExp": 25,
+   "note": "main center with Mitchell Robinson resting, strong value"
   },
   {
    "name": "Morez Johnson",
-   "proj": 26,
+   "minExp": 25,
    "note": "more minutes inside with Daniel Gafford doubtful"
   },
   {
    "name": "Max Christie",
-   "proj": 18,
-   "maxExp": 15,
-   "note": "more minutes with Flagg and Martin doubtful, start not confirmed"
+   "maxExp": 35,
+   "note": "likely starting with Flagg and Martin doubtful, not confirmed"
+  },
+  {
+   "name": "Walter Clayton Jr.",
+   "maxExp": 35,
+   "note": "20+ minutes expected off bench, but role has been uneven"
+  },
+  {
+   "name": "Ryan Rollins",
+   "maxExp": 35,
+   "note": "questionable, back spasms, missed last two games"
   },
   {
    "name": "Brayden Burries",
-   "minExp": 30,
-   "note": "starting with Ryan Rollins out, top value, 37 minutes Thursday"
-  },
-  {
-   "name": "Kel'el Ware",
-   "minExp": 25,
-   "note": "big minutes with Myles Turner out, strong value"
-  },
-  {
-   "name": "Jayson Tatum",
    "maxExp": 35,
-   "note": "questionable, rest"
-  },
-  {
-   "name": "Mitchell Robinson",
-   "maxExp": 15,
-   "note": "questionable, rest; cheap backup center"
+   "note": "role shrinks if Ryan Rollins returns; Rollins questionable"
   },
   {
    "name": "Immanuel Quickley",
@@ -93,14 +106,14 @@
    "note": "questionable, left thigh"
   },
   {
-   "name": "Darius Garland",
-   "maxExp": 35,
-   "note": "reported questionable, ankle, second night of back-to-back"
+   "name": "Kentavious Caldwell-Pope",
+   "maxExp": 10,
+   "note": "questionable, toe sprain; low projection"
   },
   {
    "name": "Brandon Ingram",
    "maxExp": 35,
-   "note": "reported questionable, back-to-back; 24 minutes Thursday"
+   "note": "back-to-back, 24 minutes Thursday, low value"
   },
   {
    "name": "Aaron Gordon",
@@ -114,8 +127,28 @@
   },
   {
    "name": "Keaton Wagler",
-   "maxExp": 10,
-   "note": "reported shoulder soreness, smaller role if Darius Garland plays"
+   "maxExp": 35,
+   "note": "likely starting with Garland out, but shoulder soreness reported"
+  },
+  {
+   "name": "Alperen Sengun",
+   "maxExp": 40,
+   "note": "blowout risk as a heavy favorite, average value"
+  },
+  {
+   "name": "Kevin Huerter",
+   "maxExp": 20,
+   "note": "modest role and value, lineups lean on him too much"
+  },
+  {
+   "name": "Duncan Robinson",
+   "maxExp": 30,
+   "note": "fair value only, limit lineup reliance"
+  },
+  {
+   "name": "Kevin Porter Jr.",
+   "maxExp": 30,
+   "note": "back-to-back, fair value only, limit lineup reliance"
   },
   {
    "name": "AJ Green",
@@ -124,8 +157,48 @@
   },
   {
    "name": "Nate Ament",
+   "maxExp": 15,
+   "note": "cheap forward, projected under 20 points"
+  },
+  {
+   "name": "Moussa Cisse",
+   "maxExp": 15,
+   "note": "cheap fill-in big, limit lineup reliance"
+  },
+  {
+   "name": "Sergio de Larrea",
+   "maxExp": 15,
+   "note": "cheap fill-in guard, limit lineup reliance"
+  },
+  {
+   "name": "Mo Bamba",
    "maxExp": 20,
-   "note": "cheap, 26 minutes Thursday, start not confirmed"
+   "note": "cheap center, limit lineup reliance"
+  },
+  {
+   "name": "Sam Hauser",
+   "maxExp": 15,
+   "note": "cheap bench shooter, low projection"
+  },
+  {
+   "name": "Jordan Walsh",
+   "maxExp": 15,
+   "note": "cheap wing, low projection"
+  },
+  {
+   "name": "Ronald Holland II",
+   "maxExp": 15,
+   "note": "cheap bench forward, low projection"
+  },
+  {
+   "name": "Dean Wade",
+   "maxExp": 15,
+   "note": "cheap forward, low projection"
+  },
+  {
+   "name": "Marcus Sasser",
+   "maxExp": 10,
+   "note": "cheap bench guard, low projection"
   },
   {
    "name": "Pete Nance",
@@ -143,16 +216,6 @@
    "note": "cheap bench guard, limited role"
   },
   {
-   "name": "Sam Hauser",
-   "maxExp": 15,
-   "note": "cheap bench shooter, low projection"
-  },
-  {
-   "name": "Ronald Holland II",
-   "maxExp": 15,
-   "note": "cheap bench forward, low projection"
-  },
-  {
    "name": "Yanic Konan Niederhauser",
    "maxExp": 10,
    "note": "cheap bench center, low projection"
@@ -161,36 +224,6 @@
    "name": "Anfernee Simons",
    "maxExp": 10,
    "note": "cheap bench guard, low projection"
-  },
-  {
-   "name": "Dean Wade",
-   "maxExp": 15,
-   "note": "cheap forward, low projection"
-  },
-  {
-   "name": "Walter Clayton Jr.",
-   "maxExp": 10,
-   "note": "cheap bench guard, 9 minutes last game"
-  },
-  {
-   "name": "Kentavious Caldwell-Pope",
-   "maxExp": 10,
-   "note": "questionable, toe sprain; low projection"
-  },
-  {
-   "name": "Moussa Cisse",
-   "maxExp": 20,
-   "note": "cheap fill-in big, limit lineup reliance"
-  },
-  {
-   "name": "Sergio de Larrea",
-   "maxExp": 20,
-   "note": "cheap fill-in guard, limit lineup reliance"
-  },
-  {
-   "name": "Mo Bamba",
-   "maxExp": 20,
-   "note": "cheap center, limit lineup reliance"
   }
  ]
 }
