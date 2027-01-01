@@ -2,13 +2,13 @@
  "type": "dk-config",
  "sport": "showdown",
  "slate": "2026-12-31",
- "id": "showdown-1798753363",
- "updated": "2026-12-31T16:42:43-05:00",
+ "id": "showdown-1798762173",
+ "updated": "2026-12-31T19:09:33-05:00",
  "players": [
   {
    "name": "Colbie Young",
    "out": false,
-   "note": "full practice all week, no injury designation"
+   "note": "not on the final inactive list, full practice all week"
   },
   {
    "name": "Ja'Kobi Lane",
@@ -18,12 +18,12 @@
   {
    "name": "Evan McPherson",
    "minExp": 25,
-   "note": "good value kicker, Bengals favored by a touchdown, light wind"
+   "note": "good value kicker, Bengals favored, calm and dry weather"
   },
   {
    "name": "Samaje Perine",
    "maxExp": 25,
-   "note": "back to backup role with Chase Brown returning"
+   "note": "back to backup role, Chase Brown not on inactive list"
   },
   {
    "name": "Derrick Henry",
@@ -33,7 +33,7 @@
   {
    "name": "Ravens",
    "maxExp": 20,
-   "note": "Hamilton, Humphrey and Awuzie out against healthy Burrow"
+   "note": "Hamilton, Humphrey, Awuzie and Martin inactive against healthy Burrow"
   },
   {
    "name": "Jack Endries",
