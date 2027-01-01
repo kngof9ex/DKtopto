@@ -2,8 +2,8 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2027-01-01",
- "id": "nba-1798839404",
- "updated": "2027-01-01T16:36:44-05:00",
+ "id": "nba-1798845710",
+ "updated": "2027-01-01T18:21:50-05:00",
  "players": [
   {
    "name": "Jayson Tatum",
@@ -39,6 +39,16 @@
    "name": "Baba Miller",
    "out": true,
    "note": "ruled out, illness"
+  },
+  {
+   "name": "Ryan Rollins",
+   "out": true,
+   "note": "ruled out, back spasms"
+  },
+  {
+   "name": "Jakob Poeltl",
+   "out": true,
+   "note": "ruled out, rib bruise"
   },
   {
    "name": "Naji Marshall",
@@ -86,26 +96,6 @@
    "note": "20+ minutes expected off bench, but role has been uneven"
   },
   {
-   "name": "Ryan Rollins",
-   "maxExp": 35,
-   "note": "questionable, back spasms, missed last two games"
-  },
-  {
-   "name": "Brayden Burries",
-   "maxExp": 35,
-   "note": "role shrinks if Ryan Rollins returns; Rollins questionable"
-  },
-  {
-   "name": "Immanuel Quickley",
-   "maxExp": 35,
-   "note": "questionable, right finger sprain"
-  },
-  {
-   "name": "Jakob Poeltl",
-   "maxExp": 35,
-   "note": "questionable, rib bruise"
-  },
-  {
    "name": "VJ Edgecombe",
    "maxExp": 35,
    "note": "questionable, lower back bruise"
@@ -113,7 +103,7 @@
   {
    "name": "Tari Eason",
    "maxExp": 35,
-   "note": "questionable, left thigh"
+   "note": "questionable, left IT band strain"
   },
   {
    "name": "Marcus Smart",
@@ -131,19 +121,9 @@
    "note": "back-to-back, 24 minutes Thursday, low value"
   },
   {
-   "name": "Aaron Gordon",
-   "maxExp": 35,
-   "note": "back-to-back rest risk, 21 minutes Thursday"
-  },
-  {
    "name": "Brook Lopez",
    "maxExp": 25,
    "note": "18 minutes Thursday, second night of back-to-back"
-  },
-  {
-   "name": "Keaton Wagler",
-   "maxExp": 35,
-   "note": "likely starting with Garland out, but shoulder soreness reported"
   },
   {
    "name": "Alperen Sengun",
@@ -154,6 +134,16 @@
    "name": "Tyrese Maxey",
    "maxExp": 35,
    "note": "blowout risk as a heavy favorite, average value"
+  },
+  {
+   "name": "Joel Embiid",
+   "maxExp": 40,
+   "note": "back after missing Wednesday, blowout risk, average value"
+  },
+  {
+   "name": "Jamal Shead",
+   "maxExp": 10,
+   "note": "likely back to bench with Immanuel Quickley available"
   },
   {
    "name": "Kevin Huerter",
