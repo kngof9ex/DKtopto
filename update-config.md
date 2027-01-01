@@ -49,7 +49,8 @@ ideas, judged against that pool's own values and prices.
   projected 25 or more points) and is under that exposure now. High projected ownership alone is not
   a reason to skip him. Never set a minimum on a questionable player.
 - **Maximum**:
-  - cheap bench players (salary 4000 or less, projected under 20 points): 25 to 35. Also check that
+  - cheap bench players (salary 4000 or less, projected under 20 points): NBA 10 to 15; other sports
+    25 to 35. A cheap player starting or taking over minutes is not a bench player. Also check that
     lineups are not leaning on several of them at once.
   - questionable or game-time decisions: 35 or less.
   - any other player whose exposure is higher than his role, value and news support.
