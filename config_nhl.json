@@ -2,83 +2,38 @@
  "type": "dk-config",
  "sport": "nhl",
  "slate": "2026-12-31",
- "id": "nhl-1798741699",
- "updated": "2026-12-31T13:28:19-05:00",
+ "id": "nhl-1798763338",
+ "updated": "2026-12-31T19:28:58-05:00",
  "players": [
   {
-   "name": "Jet Greaves",
+   "name": "Jake Oettinger",
    "out": true,
-   "note": "not starting, Cam Talbot expected in net"
+   "note": "not starting, Casey DeSmith back in net"
   },
   {
-   "name": "Logan Thompson",
+   "name": "Dylan Garand",
    "out": true,
-   "note": "not starting, Charlie Lindgren confirmed"
+   "note": "not starting, Joonas Korpisalo reported as starter"
   },
   {
-   "name": "Ilya D. Nabokov",
-   "out": true,
-   "note": "not starting, coach named Scott Wedgewood"
-  },
-  {
-   "name": "Sebastian Cossa",
-   "out": true,
-   "note": "not starting, Karel Vejmelka confirmed"
-  },
-  {
-   "name": "Victor Olofsson",
-   "out": true,
-   "note": "out, undisclosed injury"
-  },
-  {
-   "name": "Rasmus Andersson",
-   "out": true,
-   "note": "out, lower-body injury"
-  },
-  {
-   "name": "Jonas Johansson",
+   "name": "Nico Daws",
    "maxExp": 0,
-   "note": "not one of Ottawa's two listed goalies"
-  },
-  {
-   "name": "Jake Guentzel",
-   "maxExp": 10,
-   "note": "day-to-day, listed injured in NHL.com projected lineup"
+   "note": "Stuart Skinner expected to start"
   },
   {
    "name": "Stuart Skinner",
    "maxExp": 35,
-   "note": "expected road starter, not confirmed"
+   "note": "expected starter, no team confirmation seen"
   },
   {
-   "name": "Nico Daws",
+   "name": "Tyler Seguin",
+   "out": false,
+   "note": "activated from injured reserve, returning against the Rangers"
+  },
+  {
+   "name": "Arttu Hyry",
    "maxExp": 20,
-   "note": "just off injured reserve, Stuart Skinner expected to start"
-  },
-  {
-   "name": "Joonas Korpisalo",
-   "maxExp": 35,
-   "note": "reported starter, some previews still list Dylan Garand"
-  },
-  {
-   "name": "Carter Hart",
-   "maxExp": 25,
-   "note": "unconfirmed, some previews project Adin Hill"
-  },
-  {
-   "name": "Arturs Silovs",
-   "maxExp": 30,
-   "note": "expected road starter, Penguins announcement not seen"
-  },
-  {
-   "name": "Linus Ullmark",
-   "maxExp": 35,
-   "note": "expected to start but not confirmed"
-  },
-  {
-   "name": "Brayden Point",
-   "minExp": 25,
-   "note": "top value center, bigger role with Kucherov suspended"
+   "note": "game-time decision, undisclosed injury"
   },
   {
    "name": "Esa Lindell",
@@ -86,49 +41,14 @@
    "note": "cheap defenseman, projection sources far apart"
   },
   {
-   "name": "Noah Hanifin",
-   "maxExp": 35,
-   "note": "cheap defenseman, projection sources far apart"
-  },
-  {
-   "name": "Ridly Greig",
-   "maxExp": 35,
-   "note": "cheap depth center, limit exposure"
-  },
-  {
-   "name": "Jake Oettinger",
-   "out": true,
-   "note": "resting, Casey DeSmith reported as starter"
-  },
-  {
-   "name": "Pyotr Kochetkov",
-   "maxExp": 35,
-   "note": "likely starter, not confirmed"
-  },
-  {
-   "name": "Michal Postava",
-   "maxExp": 35,
-   "note": "expected starter, not confirmed"
-  },
-  {
-   "name": "John Carlson",
-   "maxExp": 40,
-   "note": "strong value, but projection sources far apart"
-  },
-  {
    "name": "David Perron",
    "maxExp": 10,
-   "note": "cheap depth wing, Tyler Seguin returning may cost his spot"
+   "note": "cheap fourth-line wing, limit exposure"
   },
   {
    "name": "Ryan McLeod",
    "maxExp": 25,
-   "note": "cheap depth forward, limit exposure"
-  },
-  {
-   "name": "Kailer Yamamoto",
-   "maxExp": 25,
-   "note": "cheap depth forward, limit exposure"
+   "note": "cheap depth center, limit exposure"
   },
   {
    "name": "Marcus Pettersson",
