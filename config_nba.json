@@ -2,8 +2,8 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2027-01-01",
- "id": "nba-1798833346",
- "updated": "2027-01-01T14:55:46-05:00",
+ "id": "nba-1798839404",
+ "updated": "2027-01-01T16:36:44-05:00",
  "players": [
   {
    "name": "Jayson Tatum",
@@ -38,7 +38,7 @@
   {
    "name": "Baba Miller",
    "out": true,
-   "note": "listed out; reports differ on the reason"
+   "note": "ruled out, illness"
   },
   {
    "name": "Naji Marshall",
@@ -49,6 +49,16 @@
    "name": "Santi Aldama",
    "minExp": 30,
    "note": "more minutes with Flagg, Gafford and Washington sidelined, top value"
+  },
+  {
+   "name": "Paul George",
+   "minExp": 30,
+   "note": "more usage with Jayson Tatum out, among best values"
+  },
+  {
+   "name": "Payton Pritchard",
+   "minExp": 25,
+   "note": "more usage with Tatum out, strong value and recent scoring"
   },
   {
    "name": "Derrick White",
@@ -68,7 +78,7 @@
   {
    "name": "Max Christie",
    "maxExp": 35,
-   "note": "likely starting with Flagg and Martin doubtful, not confirmed"
+   "note": "projected starter with Flagg and Martin doubtful, not confirmed"
   },
   {
    "name": "Walter Clayton Jr.",
@@ -106,6 +116,11 @@
    "note": "questionable, left thigh"
   },
   {
+   "name": "Marcus Smart",
+   "maxExp": 10,
+   "note": "questionable, illness; low projection"
+  },
+  {
    "name": "Kentavious Caldwell-Pope",
    "maxExp": 10,
    "note": "questionable, toe sprain; low projection"
@@ -133,6 +148,11 @@
   {
    "name": "Alperen Sengun",
    "maxExp": 40,
+   "note": "blowout risk as a heavy favorite, average value"
+  },
+  {
+   "name": "Tyrese Maxey",
+   "maxExp": 35,
    "note": "blowout risk as a heavy favorite, average value"
   },
   {
@@ -178,12 +198,12 @@
   {
    "name": "Sam Hauser",
    "maxExp": 15,
-   "note": "cheap bench shooter, low projection"
+   "note": "cheap bench shooter, limit lineup reliance"
   },
   {
    "name": "Jordan Walsh",
    "maxExp": 15,
-   "note": "cheap wing, low projection"
+   "note": "may start with Tatum out, but low projection"
   },
   {
    "name": "Ronald Holland II",
@@ -208,7 +228,7 @@
   {
    "name": "Cam Thomas",
    "maxExp": 10,
-   "note": "cheap bench guard, 12 minutes last game"
+   "note": "cheap bench guard, limit lineup reliance"
   },
   {
    "name": "Isaiah Collier",
@@ -224,6 +244,11 @@
    "name": "Anfernee Simons",
    "maxExp": 10,
    "note": "cheap bench guard, low projection"
+  },
+  {
+   "name": "Luka Garza",
+   "maxExp": 15,
+   "note": "cheap bench center, projected under 20 points"
   }
  ]
 }
