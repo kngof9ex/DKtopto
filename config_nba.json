@@ -2,8 +2,8 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2027-01-01",
- "id": "nba-1798820449",
- "updated": "2027-01-01T11:20:49-05:00",
+ "id": "nba-1798823167",
+ "updated": "2027-01-01T12:06:07-05:00",
  "players": [
   {
    "name": "Cooper Flagg",
@@ -23,7 +23,7 @@
   {
    "name": "Baba Miller",
    "out": true,
-   "note": "listed out, foot"
+   "note": "foot; reports differ, questionable or out"
   },
   {
    "name": "Naji Marshall",
@@ -176,6 +176,21 @@
    "name": "Kentavious Caldwell-Pope",
    "maxExp": 10,
    "note": "questionable, toe sprain; low projection"
+  },
+  {
+   "name": "Moussa Cisse",
+   "maxExp": 20,
+   "note": "cheap fill-in big, limit lineup reliance"
+  },
+  {
+   "name": "Sergio de Larrea",
+   "maxExp": 20,
+   "note": "cheap fill-in guard, limit lineup reliance"
+  },
+  {
+   "name": "Mo Bamba",
+   "maxExp": 20,
+   "note": "cheap center, limit lineup reliance"
   }
  ]
 }
