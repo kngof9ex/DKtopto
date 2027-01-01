@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.16.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.16.0';
+    const APP_VERSION = '2.17.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -1492,7 +1492,7 @@
     function buildClicked() { return document.getElementById('opt-sim-build')?.checked ? simBuild() : generateLineups(); }
 
     async function simBuild() {
-      const n = Math.max(1, (cur().entries || []).length || numOr('opt-num-lineups', 20));
+      const n = Math.max(1, lineupsNeeded(cur().entries) || numOr('opt-num-lineups', 20));
       const cands = await generateLineups(Math.min(2000, Math.max(500, n * 15)));
       const btn = document.getElementById('btn-build-lineups');
       if (!cands?.length) { btn.disabled = false; btn.textContent = 'Build Lineups'; return showToast('Sim Build found no legal lineups.', 'error'); }
@@ -1556,7 +1556,7 @@
       const rosterSize = DK_SLOTS[state.mode].length;
       if (pool.length < rosterSize) { showToast(`Need at least ${rosterSize} eligible players.`, 'error'); return; }
       const buildBtn = document.getElementById('btn-build-lineups');
-      const entriesCount = (cur().entries || []).length;
+      const entriesCount = lineupsNeeded(cur().entries);
       const numInput = document.getElementById('opt-num-lineups');
       const numLineups = cand || Math.max(1, (entriesCount > 0 ? entriesCount : (parseInt(numInput?.value, 10) || 20)));
       if (!cand && entriesCount > 0 && numInput) numInput.value = entriesCount;
@@ -2128,12 +2128,23 @@
         return '';
       };
 
+      const sameAs = new Map(); // entries that share a lineup (secondary contests) get the same swap
       for (let ei = 0; ei < entries.length; ei++) {
         const fails = {};
         if (swapBtn) swapBtn.textContent = `Late Swapping ${ei + 1}/${entries.length}...`;
         await new Promise(r => setTimeout(r, 0));
         const row = entries[ei];
         const eid = String(row['Entry ID'] || row['EntryID'] || '').trim();
+        const cellKey = slots.map((sl, si) => parseEntryPlayerId(row._cells?.[4 + si] ?? row[sl]) || '').join(',');
+        const twin = /\d/.test(cellKey) ? sameAs.get(cellKey) : null;
+        if (twin) {
+          const copy = { ...twin.lu, entryId: eid };
+          copy.players.forEach(p => { if (p) used[p.uid] = (used[p.uid] || 0) + 1; });
+          twin.swapped ? swappedCount++ : keptCount++;
+          swappedLineups.push(copy);
+          if (eid) lineupsByEntryId[eid] = copy;
+          continue;
+        }
         const pinnedBySlot = new Array(rosterSize).fill(null);
         const lockedSlots = new Array(rosterSize).fill(false);
         const origPlayers = new Array(rosterSize).fill(null);
@@ -2331,6 +2342,7 @@
           own: +finalPlayers.reduce((s, p) => s + (p?.own || 0), 0).toFixed(1)
         };
         swappedLineups.push(lu);
+        sameAs.set(cellKey, { lu, swapped: !!chosenOrdered });
         if (eid) lineupsByEntryId[eid] = lu;
       }
 
@@ -2382,9 +2394,21 @@
       return !(fee < 1);
     }
 
-    // Deals the built lineups across contests at random while keeping each contest's captain mix close to the
-    // overall one (NHL groups by goalie, other sports by the highest-salary player). Total exposure is unchanged.
-    // A primary single-entry contest gets the highest projected lineup. Primary and secondary are each balanced.
+    // How many lineups to build: one per primary entry, or the largest secondary contest if that is bigger.
+    // With no primary entries, one per entry.
+    function lineupsNeeded(rows) {
+      let primary = 0;
+      const sizes = {};
+      (rows || []).forEach(e => {
+        if (isPrimaryContest(e)) primary++;
+        else sizes[e['Contest ID']] = (sizes[e['Contest ID']] || 0) + 1;
+      });
+      return primary ? Math.max(primary, ...Object.values(sizes)) : (rows || []).length;
+    }
+
+    // Deals lineups to entries at random. Primary entries each get their own, and primary single entries get the
+    // highest projected. Secondary entries reuse the same lineups evenly, never twice in one contest. Both keep the
+    // captain mix balanced (NHL groups by goalie, other sports by the highest-salary player).
     function dealLineups(rows, lineups) {
       const cleanId = v => String(v || '').replace(/[^0-9]/g, '');
       const contests = new Map(), primary = new Set();
@@ -2396,36 +2420,54 @@
         contests.get(c).push(eid);
         if (isPrimaryContest(e)) primary.add(eid);
       });
-      const total = [...contests.values()].reduce((s, a) => s + a.length, 0);
-      const pool = Array.from({ length: total }, (_, i) => lineups[i % lineups.length]);
       const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-      const byId = {};
-      let rest = [...contests.values()];
-      if (contests.size > 1) {
-        const topPicks = rest.filter(ids => ids.length === 1 && primary.has(ids[0]));
-        topPicks.forEach(([eid]) => {
-          const best = pool.reduce((b, l, i) => l.proj > pool[b].proj ? i : b, 0);
-          byId[eid] = pool.splice(best, 1)[0];
-        });
-        rest = rest.filter(ids => !topPicks.includes(ids));
-      }
       const keyOf = l => {
         if (state.mode === 'showdown') return l.players[0]?.uid;
         const goalie = state.mode === 'nhl' && l.players[DK_SLOTS.nhl.indexOf('G')];
         return (goalie || l.players.reduce((a, p) => (p.sal || 0) > (a.sal || 0) ? p : a)).uid;
       };
+      const byId = {};
+      const all = [...contests.values()];
+
+      // Primary
+      let rest = all.filter(ids => primary.has(ids[0]));
+      const pool = Array.from({ length: primary.size }, (_, i) => lineups[i % lineups.length]);
+      if (contests.size > 1) {
+        const singles = rest.filter(ids => ids.length === 1);
+        singles.forEach(([eid]) => {
+          const best = pool.reduce((b, l, i) => l.proj > pool[b].proj ? i : b, 0);
+          byId[eid] = pool.splice(best, 1)[0];
+        });
+        rest = rest.filter(ids => !singles.includes(ids));
+      }
       const groups = new Map();
       shuffle(pool).forEach(l => { const k = keyOf(l); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); });
       const ordered = shuffle([...groups.values()]).flat();
-      // each contest's seats are spread evenly within its group, and the two groups evenly along the ordered list
       const seats = [];
-      [true, false].forEach(isPrimary => {
-        const group = [];
-        rest.filter(ids => primary.has(ids[0]) === isPrimary).forEach(ids => { const offset = Math.random(); shuffle(ids.slice()).forEach((eid, k) => group.push({ eid, at: (k + offset) / ids.length })); });
-        const offset = Math.random();
-        shuffle(group).sort((a, b) => a.at - b.at).forEach((seat, k) => seats.push({ eid: seat.eid, at: (k + offset) / group.length }));
-      });
+      rest.forEach(ids => { const offset = Math.random(); shuffle(ids.slice()).forEach((eid, k) => seats.push({ eid, at: (k + offset) / ids.length })); });
       seats.sort((a, b) => a.at - b.at).forEach((seat, i) => { byId[seat.eid] = ordered[i]; });
+
+      // Secondary
+      const share = new Map(), uses = new Map(), dealt = new Map();
+      lineups.forEach(l => share.set(keyOf(l), (share.get(keyOf(l)) || 0) + 1 / lineups.length));
+      let dealtTotal = 0;
+      shuffle(all.filter(ids => !primary.has(ids[0]))).sort((a, b) => b.length - a.length).forEach(ids => {
+        const here = new Map(), hereKey = new Map();
+        shuffle(ids.slice()).forEach((eid, n) => {
+          let best = null, bestScore = null;
+          shuffle(lineups.slice()).forEach(l => {
+            const k = keyOf(l);
+            const owed = share.get(k) * (n + 1) - (hereKey.get(k) || 0) + share.get(k) * (dealtTotal + 1) - (dealt.get(k) || 0);
+            const score = [here.get(l) || 0, uses.get(l) || 0, -owed];
+            const i = bestScore ? score.findIndex((v, j) => v !== bestScore[j]) : 0;
+            if (!bestScore || (i >= 0 && score[i] < bestScore[i])) { best = l; bestScore = score; }
+          });
+          const k = keyOf(best);
+          byId[eid] = best;
+          here.set(best, (here.get(best) || 0) + 1); hereKey.set(k, (hereKey.get(k) || 0) + 1);
+          uses.set(best, (uses.get(best) || 0) + 1); dealt.set(k, (dealt.get(k) || 0) + 1); dealtTotal++;
+        });
+      });
       return byId;
     }
 
@@ -2463,7 +2505,7 @@
       }
       // Fewer lineups than entries means the same few get copied across all of them: ask before doing that.
       const ids = exportRows.map(e => cleanId(e['Entry ID'] || e['EntryID'])).filter(Boolean);
-      if (lineups.length < ids.length && ids.some(id => !(cur().lineupsByEntryId || {})[id])) {
+      if (lineups.length < lineupsNeeded(exportRows) && ids.some(id => !(cur().lineupsByEntryId || {})[id])) {
         const key = `${state.mode}|${ids.length}|${lineupSig()}`;
         if (repeatOk.key !== key || Date.now() - repeatOk.at > 20000) {
           repeatOk = { key, at: Date.now() };
@@ -3089,7 +3131,7 @@
         if (bad.length) warn.unshift(`${bad.length} ILLEGAL lineup(s) (over $50,000 or repeated player): rebuild before exporting`);
         const vs = state.mode === 'showdown' ? (m.lineups || []).filter(l => qbVsDst(l.players)).length : 0;
         if (vs) warn.push(`${vs} lineup(s) pair a QB with the opposing defense: rebuild`);
-        const want = m.entries?.length || parseInt($('opt-num-lineups')?.value, 10) || 0;
+        const want = lineupsNeeded(m.entries) || parseInt($('opt-num-lineups')?.value, 10) || 0;
         if (m.lineups?.length && m.lineups.length < want) warn.push(`Only ${m.lineups.length} of ${want} lineups built`);
       }
       const box = $('ui-warn');
@@ -3168,7 +3210,7 @@
         if (lbl) lbl.textContent = file.name;
         if (badge) badge.textContent = `${allRows.length} entries loaded.`;
         const numInput = document.getElementById('opt-num-lineups');
-        if (numInput && allRows.length > 0) numInput.value = allRows.length;
+        if (numInput && allRows.length > 0) numInput.value = lineupsNeeded(allRows);
         const n = showEntryLineups(allRows);
         showToast(`Loaded ${allRows.length} entry lineup(s) from ${file.name}.` + (n ? ` Showing ${n} filled lineup(s).` : ''), 'success');
         scheduleAutoSave(); scheduleCloudSave();
