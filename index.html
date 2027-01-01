@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.14.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.15.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.14.0';
+    const APP_VERSION = '2.15.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -2373,6 +2373,46 @@
       return true;
     }
 
+    // Deals the built lineups across contests at random while keeping each contest's captain mix close to the
+    // overall one (NHL groups by goalie, other sports by the highest-salary player). Total exposure is unchanged.
+    // A single-entry contest gets the highest projected lineup.
+    function dealLineups(rows, lineups) {
+      const cleanId = v => String(v || '').replace(/[^0-9]/g, '');
+      const contests = new Map();
+      rows.forEach(e => {
+        const eid = cleanId(e['Entry ID'] || e['EntryID']);
+        if (!eid) return;
+        const c = cleanId(e['Contest ID']);
+        if (!contests.has(c)) contests.set(c, []);
+        contests.get(c).push(eid);
+      });
+      const total = [...contests.values()].reduce((s, a) => s + a.length, 0);
+      const pool = Array.from({ length: total }, (_, i) => lineups[i % lineups.length]);
+      const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const byId = {};
+      let rest = [...contests.values()];
+      if (contests.size > 1) {
+        rest.filter(ids => ids.length === 1).forEach(([eid]) => {
+          const best = pool.reduce((b, l, i) => l.proj > pool[b].proj ? i : b, 0);
+          byId[eid] = pool.splice(best, 1)[0];
+        });
+        rest = rest.filter(ids => ids.length > 1);
+      }
+      const keyOf = l => {
+        if (state.mode === 'showdown') return l.players[0]?.uid;
+        const goalie = state.mode === 'nhl' && l.players[DK_SLOTS.nhl.indexOf('G')];
+        return (goalie || l.players.reduce((a, p) => (p.sal || 0) > (a.sal || 0) ? p : a)).uid;
+      };
+      const groups = new Map();
+      shuffle(pool).forEach(l => { const k = keyOf(l); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); });
+      const ordered = shuffle([...groups.values()]).flat();
+      // every contest's seats are spread evenly along the ordered list
+      const seats = [];
+      rest.forEach(ids => { const offset = Math.random(); shuffle(ids.slice()).forEach((eid, k) => seats.push({ eid, at: (k + offset) / ids.length })); });
+      seats.sort((a, b) => a.at - b.at).forEach((seat, i) => { byId[seat.eid] = ordered[i]; });
+      return byId;
+    }
+
     let repeatOk = { key: '', at: 0 };
     function exportEntriesCsv() {
       const lineups = cur().lineups || [];
@@ -2420,7 +2460,12 @@
       const arrange = lu => { if (orderForLateSwap(lu)) reordered.add(lu); };
       if (exportRows.length) {
         lines.push(['Entry ID', 'Contest Name', 'Contest ID', 'Entry Fee', ...slots].join(','));
-        const byEntryId = cur().lineupsByEntryId || {};
+        let byEntryId = cur().lineupsByEntryId || {};
+        // Fresh build: deal once and keep it, so exporting again or late swapping sees the same entries
+        if (!ids.some(id => byEntryId[id])) {
+          byEntryId = cur().lineupsByEntryId = dealLineups(exportRows, lineups);
+          scheduleAutoSave();
+        }
         exportRows.forEach((e, i) => {
           const eid = cleanId(e['Entry ID'] || e['EntryID']);
           if (!eid) return;
@@ -3101,6 +3146,7 @@
         cur().allEntries = allRows;
         cur().entries = allRows;
         cur().lastEntriesFile = file.name;
+        cur().lineupsByEntryId = {};
         const lbl = document.getElementById('lbl-entries-file');
         const badge = document.getElementById('entries-badge');
         if (lbl) lbl.textContent = file.name;
