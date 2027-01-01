@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.13.1</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.14.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.13.1';
+    const APP_VERSION = '2.14.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -2530,6 +2530,19 @@
       } catch (e) { logEvent('ERROR', 'Save cloud settings: ' + e.message); }
     }
 
+    // A bookmark ending in #cloud=<Apps Script link> fills the link box. The part after # is never sent to the web server.
+    function applyCloudLink() {
+      const m = location.hash.match(/^#cloud=(.+)$/);
+      if (!m) return;
+      try {
+        const url = decodeURIComponent(m[1]).trim();
+        if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(url)) return logEvent('ERROR', 'Bookmark link is not an Apps Script /exec address');
+        if (url === localStorage.getItem('dk_opt_cloud_url')) return;
+        localStorage.removeItem('dk_opt_cloud_pin'); // never send a saved PIN to a link that just changed
+        localStorage.setItem('dk_opt_cloud_url', url);
+      } catch (e) { logEvent('ERROR', 'Bookmark link: ' + e.message); }
+    }
+
     function loadCloudConfig() {
       const url = localStorage.getItem('dk_opt_cloud_url') || DEFAULT_CLOUD_URL;
       const pin = localStorage.getItem('dk_opt_cloud_pin') || DEFAULT_CLOUD_PIN;
@@ -4035,6 +4048,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAutoConfig(); });
 
     resetNflPosCapsToDefault();
+    applyCloudLink();
     loadCloudConfig();
     document.getElementById('opt-game-adj').checked = !!localStorage.getItem('dk_game_adj');
     document.getElementById('odds-api-key').value = localStorage.getItem('dk_odds_key') || '';
