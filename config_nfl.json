@@ -1,0 +1,109 @@
+{
+ "type": "dk-config",
+ "sport": "nfl",
+ "slate": "2027-01-02",
+ "id": "nfl-1798909167",
+ "updated": "2027-01-02T11:59:27-05:00",
+ "players": [
+  {
+   "name": "Treylon Burks",
+   "out": true,
+   "note": "ruled out, quad"
+  },
+  {
+   "name": "Brian Thomas Jr.",
+   "out": true,
+   "note": "ruled out, hamstring"
+  },
+  {
+   "name": "Xavier Worthy",
+   "out": true,
+   "note": "ruled out, shoulder"
+  },
+  {
+   "name": "Brandon Aiyuk",
+   "out": true,
+   "note": "not elevated from the practice squad"
+  },
+  {
+   "name": "Antonio Williams",
+   "minExp": 35,
+   "note": "bigger role with Burks out, best value receiver on slate"
+  },
+  {
+   "name": "Rashee Rice",
+   "minExp": 25,
+   "note": "more targets available with Xavier Worthy out, good value"
+  },
+  {
+   "name": "Stefon Diggs",
+   "maxExp": 35,
+   "note": "questionable, illness; limited in his only practice Thursday"
+  },
+  {
+   "name": "Tre' Harris",
+   "maxExp": 25,
+   "note": "questionable, back; missed the past two games"
+  },
+  {
+   "name": "Travis Hunter",
+   "maxExp": 25,
+   "note": "questionable, thumb; expected to play mostly on defense"
+  },
+  {
+   "name": "LeQuint Allen Jr.",
+   "maxExp": 0,
+   "note": "questionable, shoulder; minimal role behind Tuten and Dobbins"
+  },
+  {
+   "name": "Bhayshul Tuten",
+   "maxExp": 35,
+   "note": "only 40% of snaps last game in a shared backfield"
+  },
+  {
+   "name": "Josh Cameron",
+   "maxExp": 30,
+   "note": "left last game with a stinger, low value for price"
+  },
+  {
+   "name": "Jauan Jennings",
+   "maxExp": 25,
+   "note": "just elevated, Commanders debut, role unknown"
+  },
+  {
+   "name": "Van Jefferson",
+   "maxExp": 25,
+   "note": "cheap depth receiver, low projection"
+  },
+  {
+   "name": "Andrew Armstrong",
+   "maxExp": 25,
+   "note": "cheap depth receiver, low projection"
+  },
+  {
+   "name": "Charlie Kolar",
+   "maxExp": 30,
+   "note": "cheap tight end sharing work with Njoku and Gadsden"
+  },
+  {
+   "name": "Oronde Gadsden II",
+   "maxExp": 25,
+   "note": "cheap tight end in a three-man group"
+  },
+  {
+   "name": "Noah Gray",
+   "maxExp": 30,
+   "note": "cheap backup tight end behind Travis Kelce"
+  },
+  {
+   "name": "Ben Sinnott",
+   "maxExp": 25,
+   "note": "cheap backup tight end behind Chig Okonkwo"
+  },
+  {
+   "name": "Nate Boerkircher",
+   "maxExp": 25,
+   "note": "cheap backup tight end behind Brenton Strange"
+  }
+ ]
+}
