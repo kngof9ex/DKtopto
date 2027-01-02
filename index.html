@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.3</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.18.0</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.17.3';
+    const APP_VERSION = '2.18.0';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -1341,11 +1341,38 @@
       return assigned.filter(Boolean).length === chosen.length ? assigned : chosen;
     }
 
-    function readSheetData(raw) {
+    // a sheet file is one guide, or a "hub" page that carries several guides as base64 text
+    function sheetDocs(raw) {
       if (raw.startsWith('%PDF')) throw new Error('this is a PDF. Export the sheet as HTML and upload the .html file');
-      const m = raw.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
-      if (!m) throw new Error('no sheet data in this file. Use the HTML export of the sheet');
-      return JSON.parse(m[1]);
+      const parts = [...raw.matchAll(/<script type="text\/plain" id="g-[^"]+"[^>]*>([\s\S]*?)<\/script>/g)];
+      return parts.length ? parts.map(m => new TextDecoder().decode(Uint8Array.from(atob(m[1].trim()), c => c.charCodeAt(0)))) : [raw];
+    }
+    function sheetJson(html) {
+      const m = html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
+      return m ? JSON.parse(m[1]) : null;
+    }
+    // Classic War Room written as a plain page (settings cards and an exposure table, no data block)
+    function parseWarPage(doc, find) {
+      const txt = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+      const cards = [...doc.querySelectorAll('#settings .card')].map(c => ({ lab: txt(c.querySelector('.lab')), big: txt(c.querySelector('.big')) }));
+      const get = re => cards.find(c => re.test(c.lab))?.big || '';
+      const own = (get(/projected ownership/i).match(/\d+/g) || []).map(Number);
+      const caps = {};
+      cards.filter(c => /cap/i.test(c.lab)).forEach(c => { for (const m of c.big.matchAll(/\b(QB|RB|WR|TE|DST)\s+(\d+)/g)) caps[m[1]] = +m[2]; });
+      const ur = (get(/randomization/i).match(/\d+/g) || []).map(Number);
+      const rows = [...doc.querySelectorAll('#guide tbody tr')].map(tr => {
+        const td = tr.querySelectorAll('td'); if (td.length < 6) return null;
+        const first = td[0].cloneNode(true); first.querySelectorAll('.mute').forEach(x => x.remove());
+        const range = txt(td[5]).match(/(\d+)\D+(\d+)%/);
+        return range ? { name: txt(first).replace(/\s+[QDO]$/, ''), rb: /· RB ·/.test(txt(td[0])), min: +range[1], max: +range[2] } : null;
+      }).filter(Boolean);
+      if (!own[1] || !caps.QB || !rows.length) throw new Error('recipe numbers not found');
+      // Level 1: the players the gold cards name, plus the back ranges the caps card points to
+      const named = cards.map(c => { const m = c.big.match(/^(\d+) to (\d+)%$/); return m && find(c.lab) ? { name: c.lab, min: +m[1], max: +m[2] } : null; }).filter(Boolean);
+      const base = [...rows.filter(r => r.rb && !named.some(x => normName(x.name) === normName(r.name))).map(r => ({ name: r.name, max: r.max })), ...named];
+      return { page: true, title: txt(doc.querySelector('h1')), rows, base, caps, fades: [], minOwn: own[0], maxOwn: own[1], qb: caps.QB, find,
+        rand: ur[0] ?? 15, uniques: ur[1] ?? 3, floor: parseFloat(get(/FP minimum/i)) || 5,
+        noQbDst: /block/i.test(get(/quarterback vs/i)), maxVsDst: parseInt(get(/players vs defense/i), 10) || 0 };
     }
     let codexDraft = null;
     function parseRecipe(d) {
@@ -1387,9 +1414,11 @@
         const box = document.getElementById('codex-preview');
         try {
           if (state.mode !== 'showdown') throw new Error('switch to NFL Showdown first');
-          const d = readSheetData(ev.target.result);
           const clean = t => String(t ?? '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
           const have = new Set(cur().players.map(p => normTeamAbbr(p.team)));
+          const sheets = sheetDocs(ev.target.result).map(sheetJson).filter(x => x?.captains);
+          if (!sheets.length) throw new Error('no Showdown sheet data in this file. Use the HTML export of the sheet');
+          const d = sheets.find(x => x.captains.every(c => have.has(normTeamAbbr(c.team)))) || sheets[0];
           if (!have.size) throw new Error('load the salaries file first');
           if (d.captains.some(c => !have.has(normTeamAbbr(c.team)))) throw new Error('this sheet is for a different matchup');
           let flex = [];
@@ -1433,10 +1462,21 @@
       r.onload = ev => {
         const box = document.getElementById('war-preview');
         try {
-          const d = readSheetData(ev.target.result);
           const clean = t => String(t ?? '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').trim();
-          if (!/Classic/i.test(d.meta.kicker)) throw new Error('not a Classic War Room sheet');
-          const find = n => cur().players.find(p => normName(p.name) === normName(n));
+          const docs = sheetDocs(ev.target.result);
+          const find = n => cur().players.find(p => normName(p.name) === normName(n)) || (/DST/i.test(n) ? cur().players.find(p => p.pos === 'DST' && n.toLowerCase().includes(p.name.trim().toLowerCase())) : undefined);
+          const d = docs.map(sheetJson).find(x => /Classic/i.test(x?.meta?.kicker));
+          if (!d) {
+            const doc = docs.map(h => new DOMParser().parseFromString(h, 'text/html')).find(x => x.querySelector('#settings .card') && x.querySelector('#guide table') && /Classic/i.test(x.querySelector('.kick')?.textContent || ''));
+            if (!doc) throw new Error('not a Classic War Room sheet. Use the HTML export of the sheet');
+            const w = parseWarPage(doc, find);
+            if (w.rows.filter(x => find(x.name)).length < w.rows.length / 2) throw new Error('load the salaries file for this slate first');
+            warDraft = w;
+            const show = x => `${clean(x.name)} ${x.min ?? 0}–${x.max}%`;
+            const missing = w.rows.map(x => x.name).filter(n => !find(n));
+            box.innerHTML = `<b>${clean(w.title)}</b><br>Ownership ${w.minOwn}–${w.maxOwn}, caps ${Object.entries(w.caps).map(([k, v]) => k + ' ' + v).join(', ')}, randomization ${w.rand}%, uniques ${w.uniques}<br>Level 1 also sets: ${w.base.map(show).join(', ')}<br>Level 3 limits: ${w.rows.length} players<br>${missing.length ? '<b>Not in your salaries: ' + clean(missing.join(', ')) + '</b><br>' : ''}Not applied: the FLEX position limits.<br><select id="war-level" class="bg-slate-950"><option value="1">Level 1: recipe only</option><option value="3">Level 3: every player range</option></select> <button onclick="applyWar()" class="px-2 py-1 rounded bg-emerald-600 text-white">Apply</button>`;
+            return;
+          }
           const listed = d.plays.groups.flatMap(g => g.rows.map(x => x.name));
           if (listed.filter(find).length < listed.length / 2) throw new Error('load the salaries file for this slate first');
           const blocks = d.views.recipe.blocks;
@@ -1459,15 +1499,20 @@
       const w = warDraft, l3 = document.getElementById('war-level').value === '3';
       cur().players.forEach(p => { if (p.war) { Object.assign(p, p.war); p.war = null; p.warCap = false; } });
       const touch = p => p.war ||= { minExp: p.minExp, maxExp: p.maxExp };
-      if (l3) {
-        w.rows.forEach(x => { const p = w.find(x.name); if (!p) return; touch(p); p.minExp = x.min; if (!isNaN(x.max)) { p.maxExp = x.max; p.warCap = true; } });
+      if (l3 || w.page) {
+        (l3 ? w.rows : w.base).forEach(x => { const p = w.find(x.name); if (!p) return; touch(p); p.minExp = x.min ?? p.minExp ?? 0; if (!isNaN(x.max)) { p.maxExp = x.max; p.warCap = true; } });
         w.fades.forEach(x => { const p = w.find(x.name); if (p) { touch(p); p.minExp = 0; p.maxExp = 0; p.locked = false; } });
       }
-      cur().war = { minOwn: w.minOwn };
+      cur().war = { minOwn: w.minOwn, floor: w.floor, noQbDst: w.noQbDst, maxVsDst: w.maxVsDst };
       const set = (id, v) => { document.getElementById(id).value = v; };
       set('opt-own-cap', w.maxOwn); set('cap-qb', w.qb); set('cap-rb', 35); set('cap-wr', 30); set('cap-te', 25); set('cap-dst', 27);
       set('opt-uniques', 3); set('opt-rand', 30); set('opt-max-exp', 49);
       document.getElementById('opt-nfl-sim-boost').checked = true;
+      if (w.page) {
+        set('cap-rb', w.caps.RB ?? 35); set('cap-wr', w.caps.WR ?? 30); set('cap-te', w.caps.TE ?? 25); set('cap-dst', w.caps.DST ?? 27);
+        set('opt-uniques', w.uniques); set('opt-rand', w.rand); set('opt-max-exp', 100);
+        document.getElementById('opt-no-qb-own-rb').checked = false;
+      }
       cur().settings = captureCurrentModeSettings();
       renderPool(); scheduleAutoSave(); showToast(`War Room Level ${l3 ? 3 : 1} applied.`, 'success');
     }
@@ -1491,6 +1536,8 @@
       if (!war) return '';
       const q = lu.find(p => String(p.pos).startsWith('QB'));
       if (q && !lu.some(p => p !== q && p.team === q.team && /^(WR|TE)/.test(p.pos))) return 'qb stack';
+      if (war.noQbDst && q && lu.some(d => d.pos === 'DST' && d.team === q.opp)) return 'qb vs dst';
+      if (war.maxVsDst && lu.some(d => d.pos === 'DST' && lu.filter(p => p !== d && p.team === d.opp).length > war.maxVsDst)) return 'players vs dst';
       const o = lu.reduce((t, p) => t + (p.own || 0), 0);
       return o < war.minOwn || o > ownCap ? 'ownership' : '';
     }
@@ -1601,7 +1648,7 @@
       applySdDefaults(false);
       const sdFloor = isShowdown;
       const war = isNflClassic ? cur().war : null;
-      const activePool = war ? pool.filter(p => p.locked || (!isGameLocked(p) && p.modelProj >= 5)) : sdFloor ? pool.filter(p => (meets(p) && p.modelProj >= (cur().codexOpts?.floor ?? 1.5)) || p.locked || p.cptLocked) : isPga ? pool.filter(p => p.locked || (p.modelProj || 0) >= pgaFloor) : pool.filter(meets);
+      const activePool = war ? pool.filter(p => p.locked || (!isGameLocked(p) && p.modelProj >= (war.floor ?? 5))) : sdFloor ? pool.filter(p => (meets(p) && p.modelProj >= (cur().codexOpts?.floor ?? 1.5)) || p.locked || p.cptLocked) : isPga ? pool.filter(p => p.locked || (p.modelProj || 0) >= pgaFloor) : pool.filter(meets);
       if (activePool.length < rosterSize) { showToast('Too few players pass your floor, value and lock filters.', 'error'); return; }
       const locked = isShowdown ? activePool.filter(p => p.locked && !p.cptLocked) : activePool.filter(p => p.locked);
       const cptLockedPool = isShowdown ? activePool.filter(p => p.cptLocked && !p.excluded && !isPlayerOut(p)) : [];
@@ -1611,7 +1658,7 @@
       const playerCounts = {};
       const minPoolSal = Math.min(...activePool.map(p => p.sal));
       const bySal = [...activePool].sort((a, b) => a.sal - b.sal);
-      const maxAttempts = Math.min(50000, Math.max(2500, numLineups * 250));
+      const maxAttempts = isNflClassic && cur().war ? 60000 : Math.min(50000, Math.max(2500, numLineups * 250));
       // teams that can be stacked, weighted toward the ones with the best projected skaters
       const stacks = nhlStackSize ? [...new Set(activePool.map(p => p.team))].map(team => {
         const best = activePool.filter(p => p.team === team && p.pos !== 'G').map(p => p.modelProj || 0).sort((a, b) => b - a).slice(0, nhlStackSize);
@@ -1765,13 +1812,14 @@
         const broken = lineupRuleFail(chosen, { isShowdown, pool: activePool });
         if (broken) { if (broken === 'teams' || broken === 'games') why.teamsOrGames++; continue; }
         const warBroken = warRuleFail(chosen, ownCap);
-        if (warBroken === 'qb stack') continue;
+        if (warBroken && warBroken !== 'ownership') continue;
         if (warBroken && attempt < maxAttempts * 0.9) { why.ownCap++; continue; }
         const totalOwn = chosen.reduce((s, p, i) => s + ((isShowdown && i === 0 ? p.cptOwn ?? p.own : p.own) || 0), 0);
         if (totalOwn > ownCap && (isShowdown || attempt < maxAttempts * 0.7)) { why.ownCap++; continue; }
         if (new Set(chosen.map(p => p.uid)).size !== chosen.length || lineupSalary(chosen, isShowdown) > salaryCap) { why.incomplete++; continue; }
         const keySet = new Set(chosen.map(p => p.uid));
-        if (!built.every(lu => (rosterSize - lu.players.filter(p => keySet.has(p.uid)).length) >= minUniques)) { why.uniques++; continue; }
+        const needU = war && attempt > maxAttempts * 0.4 ? Math.min(2, minUniques) : minUniques; // War Room: 2 uniques fills what 3 cannot
+        if (!built.every(lu => (rosterSize - lu.players.filter(p => keySet.has(p.uid)).length) >= needU)) { why.uniques++; continue; }
         const ordered = isShowdown ? chosen : mapLineupToDkSlots(chosen);
         const proj = isShowdown && ordered[0]
           ? ordered[0].modelProj * 1.5 + ordered.slice(1).reduce((s, p) => s + (p?.modelProj || 0), 0)
