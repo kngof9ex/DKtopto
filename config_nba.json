@@ -2,8 +2,8 @@
  "type": "dk-config",
  "sport": "nba",
  "slate": "2027-01-01",
- "id": "nba-1798845710",
- "updated": "2027-01-01T18:21:50-05:00",
+ "id": "nba-1798850170",
+ "updated": "2027-01-01T19:36:10-05:00",
  "players": [
   {
    "name": "Jayson Tatum",
@@ -23,12 +23,12 @@
   {
    "name": "Cooper Flagg",
    "out": true,
-   "note": "doubtful, right arm bruise"
+   "note": "ruled out, right arm bruise"
   },
   {
    "name": "Daniel Gafford",
    "out": true,
-   "note": "doubtful, left knee sprain"
+   "note": "ruled out, left knee sprain"
   },
   {
    "name": "Caleb Martin",
@@ -51,9 +51,19 @@
    "note": "ruled out, rib bruise"
   },
   {
+   "name": "VJ Edgecombe",
+   "out": true,
+   "note": "ruled out, lower back bruise"
+  },
+  {
+   "name": "Kentavious Caldwell-Pope",
+   "out": true,
+   "note": "ruled out, left toe sprain"
+  },
+  {
    "name": "Naji Marshall",
    "minExp": 30,
-   "note": "bigger role with Cooper Flagg doubtful, top value on slate"
+   "note": "bigger role with Cooper Flagg out, top value on slate"
   },
   {
    "name": "Santi Aldama",
@@ -83,22 +93,17 @@
   {
    "name": "Morez Johnson",
    "minExp": 25,
-   "note": "more minutes inside with Daniel Gafford doubtful"
+   "note": "more minutes inside with Daniel Gafford out"
   },
   {
    "name": "Max Christie",
    "maxExp": 35,
-   "note": "projected starter with Flagg and Martin doubtful, not confirmed"
+   "note": "projected starter with Flagg out, not confirmed"
   },
   {
    "name": "Walter Clayton Jr.",
    "maxExp": 35,
    "note": "20+ minutes expected off bench, but role has been uneven"
-  },
-  {
-   "name": "VJ Edgecombe",
-   "maxExp": 35,
-   "note": "questionable, lower back bruise"
   },
   {
    "name": "Tari Eason",
@@ -109,11 +114,6 @@
    "name": "Marcus Smart",
    "maxExp": 10,
    "note": "questionable, illness; low projection"
-  },
-  {
-   "name": "Kentavious Caldwell-Pope",
-   "maxExp": 10,
-   "note": "questionable, toe sprain; low projection"
   },
   {
    "name": "Brandon Ingram",
@@ -127,8 +127,8 @@
   },
   {
    "name": "Alperen Sengun",
-   "maxExp": 40,
-   "note": "blowout risk as a heavy favorite, average value"
+   "maxExp": 30,
+   "note": "heavy favorite with Flagg out, blowout risk, average value"
   },
   {
    "name": "Tyrese Maxey",
@@ -239,6 +239,16 @@
    "name": "Luka Garza",
    "maxExp": 15,
    "note": "cheap bench center, projected under 20 points"
+  },
+  {
+   "name": "Jaylen Brown",
+   "maxExp": 35,
+   "note": "blowout risk as a heavy favorite, average value"
+  },
+  {
+   "name": "Kevin Durant",
+   "maxExp": 15,
+   "note": "low value, blowout risk with Flagg out"
   }
  ]
 }
