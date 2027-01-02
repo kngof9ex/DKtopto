@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.2</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.3</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.17.2';
+    const APP_VERSION = '2.17.3';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -1341,6 +1341,12 @@
       return assigned.filter(Boolean).length === chosen.length ? assigned : chosen;
     }
 
+    function readSheetData(raw) {
+      if (raw.startsWith('%PDF')) throw new Error('this is a PDF. Export the sheet as HTML and upload the .html file');
+      const m = raw.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
+      if (!m) throw new Error('no sheet data in this file. Use the HTML export of the sheet');
+      return JSON.parse(m[1]);
+    }
     let codexDraft = null;
     function parseRecipe(d) {
       const html = []; (function walk(x) { if (typeof x === 'string') html.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(walk); })(d);
@@ -1381,7 +1387,7 @@
         const box = document.getElementById('codex-preview');
         try {
           if (state.mode !== 'showdown') throw new Error('switch to NFL Showdown first');
-          const d = JSON.parse(ev.target.result.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]);
+          const d = readSheetData(ev.target.result);
           const clean = t => String(t ?? '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
           const have = new Set(cur().players.map(p => normTeamAbbr(p.team)));
           if (!have.size) throw new Error('load the salaries file first');
@@ -1427,7 +1433,7 @@
       r.onload = ev => {
         const box = document.getElementById('war-preview');
         try {
-          const d = JSON.parse(ev.target.result.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]);
+          const d = readSheetData(ev.target.result);
           const clean = t => String(t ?? '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').trim();
           if (!/Classic/i.test(d.meta.kicker)) throw new Error('not a Classic War Room sheet');
           const find = n => cur().players.find(p => normName(p.name) === normName(n));
