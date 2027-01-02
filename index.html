@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.1</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.2</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.17.1';
+    const APP_VERSION = '2.17.2';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -2050,6 +2050,7 @@
       if (!entries.length) { showToast('Upload DKEntries.csv first before Late Swap.', 'error'); return; }
       if (entriesWrongSlate(entries)) { showToast('The loaded DKEntries is from a different slate. Download tonight\'s file and upload it.', 'error'); return; }
       const filled = entries.flatMap(r => DK_SLOTS[state.mode].map((sl, si) => String(r._cells?.[4 + si] ?? r[sl] ?? ''))).filter(Boolean);
+      if (!filled.length) { showToast('This DKEntries file has no lineups in it, so locked players cannot be kept. Download your current entries from DraftKings, upload that file, then run Late Swap.', 'error'); return; }
       if (filled.length && filled.every(c => /\(LOCKED\)/i.test(c) || isGameLocked(findEntryPlayer(c, players) || {}))) { showToast('Every player in these entries is already locked. Nothing to swap.', 'error'); return; }
       const swapBtn = document.getElementById('btn-late-swap');
       if (swapBtn) { swapBtn.disabled = true; swapBtn.textContent = 'Late Swapping...'; }
