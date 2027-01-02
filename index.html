@@ -41,7 +41,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">DFS Optimizer &amp; Projection Lab</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v2.17.1</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-slate-400">NBA • Strict DK Slots • Multi-Source Blend</p>
         </div>
@@ -588,7 +588,7 @@
   <script>
     const DEFAULT_CLOUD_URL = '';
     const DEFAULT_CLOUD_PIN = '';
-    const APP_VERSION = '2.17.0';
+    const APP_VERSION = '2.17.1';
     const ALL_MODES = ['nba', 'nfl', 'showdown', 'mlb', 'nhl', 'pga'];
     const HIDDEN_SPORTS = ['mlb']; // to bring a sport back, remove it from this list
     HIDDEN_SPORTS.forEach(m => document.getElementById('btn-mode-' + m)?.style.setProperty('display', 'none'));
@@ -2099,10 +2099,14 @@
       let swappedCount = 0, keptCount = 0, unmatchedCount = 0, capConflictCount = 0;
 
       const used = {};
-      let relaxed = 0;
+      let relaxed = 0, done = 0;
+      // Exposure is measured over distinct lineups; entries that share a lineup count once.
+      const keyOf = r => slots.map((sl, si) => parseEntryPlayerId(r._cells?.[4 + si] ?? r[sl]) || '').join(',');
+      const keys = entries.map(keyOf);
+      const nUniq = new Set(keys.filter(k => /\d/.test(k))).size + keys.filter(k => !/\d/.test(k)).length;
       const opt = id => !!document.getElementById(id)?.checked;
       const pos = p => String(p.pos || '').split('/')[0];
-      const maxFor = p => { const c = Math.min(p.maxExp ?? 100, numOr('opt-max-exp', 100), state.mode === 'nfl' && !p.warCap ? numOr('cap-' + pos(p).toLowerCase(), 100) : 100); return c > 0 ? Math.max(1, Math.floor(c / 100 * entries.length)) : 0; };
+      const maxFor = p => { const c = Math.min(p.maxExp ?? 100, numOr('opt-max-exp', 100), state.mode === 'nfl' && !p.warCap ? numOr('cap-' + pos(p).toLowerCase(), 100) : 100); return c > 0 ? Math.max(1, Math.floor(c / 100 * nUniq)) : 0; };
       const ruleFail = (lu, pins, strict) => {
         const open = lu.filter((p, i) => !pins[i]);
         if (players.some(p => p.locked && !p.excluded && !isPlayerOut(p) && !isGameLocked(p) && !lu.some(x => x.uid === p.uid)) && open.length) return 'lock';
@@ -2135,11 +2139,10 @@
         await new Promise(r => setTimeout(r, 0));
         const row = entries[ei];
         const eid = String(row['Entry ID'] || row['EntryID'] || '').trim();
-        const cellKey = slots.map((sl, si) => parseEntryPlayerId(row._cells?.[4 + si] ?? row[sl]) || '').join(',');
+        const cellKey = keys[ei];
         const twin = /\d/.test(cellKey) ? sameAs.get(cellKey) : null;
         if (twin) {
           const copy = { ...twin.lu, entryId: eid };
-          copy.players.forEach(p => { if (p) used[p.uid] = (used[p.uid] || 0) + 1; });
           twin.swapped ? swappedCount++ : keptCount++;
           swappedLineups.push(copy);
           if (eid) lineupsByEntryId[eid] = copy;
@@ -2189,11 +2192,11 @@
         if (fixedSpent > salaryCap) capConflictCount++;
 
         let chosenOrdered = null;
-        let strictBest = false;
+        let strictBest = false, bestOver = Infinity;
         // Min exposure: place a player who is behind pace first, so the rest of the lineup is built around his salary
         const owed = players.filter(p => (p.minExp || 0) > 0 && !p.excluded && !isPlayerOut(p) && !isGameLocked(p))
-          .map(p => ({ p, need: Math.ceil(p.minExp / 100 * entries.length) - (used[p.uid] || 0) }))
-          .filter(x => x.need > 0 && x.need / (entries.length - ei) >= Math.random() * 0.999)
+          .map(p => ({ p, need: Math.ceil(p.minExp / 100 * nUniq) - (used[p.uid] || 0) }))
+          .filter(x => x.need > 0 && x.need / Math.max(1, nUniq - done) >= Math.random() * 0.999)
           .sort((a, b) => b.need - a.need)[0]?.p;
         if (!lockConflict && fixedSpent <= salaryCap) {
           for (const pool of poolsToTry) {
@@ -2291,13 +2294,15 @@
                     if (!hard) {
                       const pts = l => l.reduce((t, p, i) => t + (p.modelProj || 0) * (isShowdown && i === 0 ? 1.5 : 1), 0);
                       const has = l => !owed || l.some(x => x.uid === owed.uid);
-                      if (!chosenOrdered || (has(verified) && !has(chosenOrdered)) || (has(verified) === has(chosenOrdered) && ((!soft && !strictBest) || (!soft === strictBest && pts(verified) > pts(chosenOrdered))))) { chosenOrdered = verified; strictBest = !soft; }
+                      // Fewest players over their exposure cap wins before points do
+                      const over = verified.filter((p, i) => !pinnedBySlot[i] && !p.locked && !p.cptLocked && (used[p.uid] || 0) >= maxFor(p)).length;
+                      if (!chosenOrdered || over < bestOver || (over === bestOver && ((has(verified) && !has(chosenOrdered)) || (has(verified) === has(chosenOrdered) && ((!soft && !strictBest) || (!soft === strictBest && pts(verified) > pts(chosenOrdered))))))) { chosenOrdered = verified; strictBest = !soft; bestOver = over; }
                     }
                   }
                 }
               }
             }
-            if (chosenOrdered) break;
+            if (chosenOrdered && !bestOver) break;
           }
         }
 
@@ -2343,6 +2348,7 @@
         };
         swappedLineups.push(lu);
         sameAs.set(cellKey, { lu, swapped: !!chosenOrdered });
+        done++;
         if (eid) lineupsByEntryId[eid] = lu;
       }
 
